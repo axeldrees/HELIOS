@@ -169,7 +169,7 @@ void TestDecay(){
     h_ptpi->Fill(pi0.Pt(),pi0.Weight());                         // histogram pion proprety
 
     if (iopt == 1) pi0.DecayFlat();
-    if (iopt == 2) pi0.DecaySingleBranch("pi0->Dalitz");
+    if (iopt == 2) pi0.DecaySingleBranch("pi0->gee");
     if (iopt == 3) pi0.DecaySingleBranch("pi0->gg");
 
 
@@ -219,7 +219,7 @@ void TestDecay(){
     if (iopt == 1) eta.Decay();
     if (iopt == 2) eta.DecayFlat();
     if (iopt == 3) eta.DecaySingleBranch("eta->gg");
-    if (iopt == 4) eta.DecaySingleBranch("eta->Dalitz");
+    if (iopt == 4) eta.DecaySingleBranch("eta->gee");
 
     ndecay = eta.GetNumberOfDaughters();
     if (i<10)  cout << "----- EtaDeacy --------------------------------------------------------" << endl; 
@@ -364,7 +364,7 @@ void TestDecay(){
     if (iopt == 1) etap.Decay();
     if (iopt == 2) etap.DecayFlat();
     if (iopt == 3) etap.DecaySingleBranch("etap->gg");
-    if (iopt == 4) etap.DecaySingleBranch("etap->Dalitz");
+    if (iopt == 4) etap.DecaySingleBranch("etap->gee");
 
     ndecay = etap.GetNumberOfDaughters();
     if (i<10)  cout << "----- etapDeacy --------------------------------------------------------" << endl; 

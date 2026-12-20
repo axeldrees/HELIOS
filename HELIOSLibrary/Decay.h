@@ -59,6 +59,7 @@
 //                fixed typos in names (jpsi->mm, etap->2pi0eta, omega->pi0mm), added Lambda->ppi-,
 //                initialize loop index in = operator
 //  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
+//  12/20/2026    mass distribution TF1 pointer cached (GetMassFunction), shared random generator
 //
 
 #ifndef Decay_h
@@ -147,7 +148,14 @@ class Decay {
     Daughter[i] = D.Daughter[i];
    }
    BR = D.BR;
+   MassFunction = D.MassFunction;
 //   std::cout << " created Decay through = operator " << std::endl;
+  }
+
+// mass distribution TF1 of this branch, set in SetMassDistributions(), looked up by name only once
+  TF1* GetMassFunction(){
+    if (!MassFunction) MassFunction = (TF1 *)gROOT->FindObject(DecayName);
+    return MassFunction;
   }
 
 // generator of decay  
@@ -161,6 +169,7 @@ class Decay {
    TLorentzVector Daughter[10];
    TLorentzVector Parent;
    Double_t BR;
+   TF1 *MassFunction = nullptr;            // pair mass distribution (Dalitz and finite width decays)
    Bool_t debug = false;
 
 // defined decay member functions

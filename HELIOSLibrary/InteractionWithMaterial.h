@@ -16,6 +16,7 @@
 // Axel Drees  9/22/2021
 // 12/20/2026  code review: BremsEnergyLoss summed only last photon (BEtot = +BE), now
 //             combines all photons emitted successively
+// 12/20/2026  uses shared random generator HELIOSRandom() (PDG.h) instead of a new TRandom3 per call
 //
 
 #ifndef IntMat_h
@@ -24,6 +25,7 @@
 #include <TLorentzVector.h>
 #include <TF1.h>
 #include <TRandom3.h>
+#include "PDG.h"
 
 // used for photon conversions 
 Double_t EnergySplit(const Double_t *x, const Double_t *p){
@@ -102,7 +104,7 @@ Double_t BremsEnergyLoss(Double_t xX0) {
 //
 //
 //  
-  TRandom3 randy = TRandom3(0);                                // Random Generator
+  TRandom3 &randy = HELIOSRandom();                            // shared random generator (see PDG.h)
   const Double_t kmin = 0.005;
   const Double_t kmax = 0.99; 
   Double_t BE, BEtot=0; 

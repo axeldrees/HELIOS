@@ -200,7 +200,7 @@ cout << "Hello word" << endl;
     // if (iopt == 1) eta.Decay();
     // if (iopt == 2) eta.DecayFlat();
     // if (iopt == 3) eta.DecaySingleBranch("eta->gg");
-    // if (iopt == 4) eta.DecaySingleBranch("eta->Dalitz");
+    // if (iopt == 4) eta.DecaySingleBranch("eta->gee");
 // 
     // ndecay = eta.GetNumberOfDaughters();
     // if (i<10)  cout << "----- EtaDeacy --------------------------------------------------------" << endl; 

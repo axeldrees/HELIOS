@@ -111,6 +111,10 @@ Review 12/20/2026 - corrections to the library (details in header files):
 - efFastSim.C, WriteOscarOutput.C, WriteROOTOutput.C run again (VTXConversion argument, WriteEvent.C
   include, WriteEvent destructors and float weight), number of events is now an argument
 - removed duplicate PHENIXSetup - Copy.h
+- speed: one shared random generator HELIOSRandom() instead of a new TRandom3(0) in every decay
+  (~3 us each), mass TF1 cached per decay branch; decays are 5-9x faster, TestDecay.C runs in
+  1.8 min instead of 7.3 min. HELIOSSetSeed(seed) makes runs reproducible (default: new seed each run)
+- TestDecay.C used undefined branch names "pi0->Dalitz", "eta->Dalitz", "etap->Dalitz" (now ->gee)
 
 the example codes heavily use the MyPlot class for displaying graphs, this class is not needed
 to run HELIOS fast simulations. Code is located in /MyPlotting/
@@ -185,6 +189,7 @@ Description of HELIOS package from header files
 //                       K0s->2pi0 updated to PDG 2024
 //            12/20/2026 pi0 formfactor slope b_pi0_Dalitz 5.5 -> 1.82 GeV^-2 (PDG slope a = 0.0332),
 //                       added charged kaon mass KMass (threshold of mass dependent phi width)
+//            12/20/2026 shared random generator HELIOSRandom() and HELIOSSetSeed(seed)
 //
 // content:
 //   constants            pi, alpha
@@ -402,6 +407,7 @@ Description of HELIOS package from header files
 //                fixed typos in names (jpsi->mm, etap->2pi0eta, omega->pi0mm), added Lambda->ppi-,
 //                initialize loop index in = operator
 //  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
+//  12/20/2026    mass distribution TF1 pointer cached (GetMassFunction), shared random generator
 //
 ////// DecayAuxilliaryFunctions.h ///////////////////////////////////////////////////////////////////////////////////////
 //
@@ -478,6 +484,7 @@ Description of HELIOS package from header files
 // Axel Drees  9/22/2021
 // 12/20/2026  code review: BremsEnergyLoss summed only last photon (BEtot = +BE), now
 //             combines all photons emitted successively
+// 12/20/2026  uses shared random generator HELIOSRandom() (PDG.h) instead of a new TRandom3 per call
 //
 /////// PHENIXSetup.h //////////////////////////////////////////////////////////////////////////////////////////
 //

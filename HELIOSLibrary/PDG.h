@@ -15,6 +15,7 @@
 //                       K0s->2pi0 updated to PDG 2024
 //            12/20/2026 pi0 formfactor slope b_pi0_Dalitz 5.5 -> 1.82 GeV^-2 (PDG slope a = 0.0332),
 //                       added charged kaon mass KMass (threshold of mass dependent phi width)
+//            12/20/2026 shared random generator HELIOSRandom() and HELIOSSetSeed(seed)
 //
 // content:
 //   constants            pi, alpha
@@ -29,6 +30,21 @@
 //
 #ifndef PDG_h
 #define PDG_h
+
+#include <TRandom3.h>
+
+// shared random generator used by Decay and InteractionWithMaterial
+// (creating a new TRandom3(0) in every call cost ~3 us, most of the time of a decay)
+// default seed 0 = new seed every run; HELIOSSetSeed(seed) makes runs reproducible,
+// it also seeds gRandom, which ROOT uses in TF1::GetRandom()
+inline TRandom3 &HELIOSRandom(){
+  static TRandom3 HELIOSrandy(0);
+  return HELIOSrandy;
+}
+inline void HELIOSSetSeed(UInt_t seed){
+  HELIOSRandom().SetSeed(seed);
+  if (gRandom) gRandom->SetSeed(seed);
+}
 
 
 

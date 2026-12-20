@@ -9,6 +9,8 @@
 // addaped to HELIOS 9/21/2021
 // 12/20/2026 code review: rho0->mm uses f_rho0mm (was f_rho0ee), cleaner 4 vector in ThreeBodyDecay
 //            Dalitz decay angular distribution in helicity frame, rho0 mass range starts at 2 m_pi
+//            shared random generator HELIOSRandom() (was a new TRandom3(0) in every call, ~3 us each),
+//            mass distribution TF1 cached in MassFunction instead of gROOT->FindObject per decay
 //
 //
 //
@@ -38,7 +40,7 @@ void Decay::GenerateDecay(){
   if (DecayType == "TwoBody") {
     if (DecayName == "omega->ee" or DecayName == "omega->mm" or DecayName == "rho0->ee" or DecayName == "rho0->mm"
         or DecayName == "phi->ee" or DecayName == "phi->mm" or DecayName == "g->ee") {
-       TF1 *h = (TF1 *)gROOT->FindObject(DecayName);   // get leptonPair mass
+       TF1 *h = GetMassFunction();                       // get leptonPair mass distribution
        if (debug) std::cout << " root object found" << DecayName << std::endl;
        pairMass = h->GetRandom(); 
        pt  = Parent.Pt();
@@ -90,7 +92,7 @@ bool Decay::TwoBodyDecay(TLorentzVector &parent, TLorentzVector &daughter1, TLor
 //            8/29/2021  - adapted from standalone function to this class
 //            7/30/2025  - recoded to avoid numerical issues causing mass-E1-E2 != 0 
 //
-  TRandom3 randy = TRandom3(0);                // Random Generator
+  TRandom3 &randy = HELIOSRandom();              // Random Generator
   Double_t pi = 3.1415926536;                  // define pi
 
   Double_t px,py,pz,E1,E2,p;                   // define generic 4 vector component 
@@ -137,7 +139,7 @@ bool Decay::TwoBodyDecayAnisotropic(TLorentzVector &parent,
 //
 // Axel Drees 7/31/2025  - addapted from TwoBodyDecay 
 //
-  TRandom3 randy = TRandom3(0);                // Random Generator
+  TRandom3 &randy = HELIOSRandom();              // Random Generator
   Double_t pi = 3.1415926536;                  // define pi
   Double_t px,py,pz,E1,E2,p;                   // define generic 4 vector component 
   Double_t mass = parent.M();                  // mass of parent particle
@@ -198,7 +200,7 @@ void Decay::DalitzDecay(TLorentzVector &parent, TLorentzVector &decay1, TLorentz
 //            12/20/2026       angular distribution now in helicity frame (pair direction in parent rest
 //                             frame), before the pair direction in the lab frame was used as axis
 //
-  TRandom3 randy = TRandom3(0);                       // Random Generator
+  TRandom3 &randy = HELIOSRandom();                     // Random Generator
   double pairMass=0;
   double mass = parent.M();
   double m1 = decay1.M();
@@ -207,7 +209,7 @@ void Decay::DalitzDecay(TLorentzVector &parent, TLorentzVector &decay1, TLorentz
   TVector3 parentBoost = parent.BoostVector();        // boost vector of parent particle
 //
 // mass of ee pair
-  TF1 *h = (TF1 *)gROOT->FindObject(DecayName);       // get leptonPair mass
+  TF1 *h = GetMassFunction();                         // get leptonPair mass distribution
 
   do { pairMass = h->GetRandom(); } while ((pairMass>=mass || pairMass<=m1+m2));
 
@@ -268,7 +270,7 @@ void Decay::ThreeBodyDecay(TLorentzVector &parent, TLorentzVector &daughter1, TL
 //
 // Axel Drees 11/11/2022 - based on EXODUS code, also check PDG chaper on kinematics
 //
-  TRandom3 randy = TRandom3(0);                       // Random Generator
+  TRandom3 &randy = HELIOSRandom();                     // Random Generator
   Double_t mp = parent.M();                           // parent mass
   Double_t md[3];                                     // 3 daughter masses
   md[0] = daughter1.M();
@@ -348,44 +350,44 @@ void Decay::SetMassDistributions(){
   Double_t c1 = 2*alpha/3/pi;                         // constant factor
   
   if (DecayName == "pi0->gee") {
-      TF1 *h_Mass = new TF1(DecayName,f_pi0Dalitz,2.*eMass,pi0Mass);
+      MassFunction = new TF1(DecayName,f_pi0Dalitz,2.*eMass,pi0Mass);
 
   } else if (DecayName == "eta->gee") {
-      TF1 *h_Mass = new TF1(DecayName,f_etaDalitz,2.*eMass,etaMass);
+      MassFunction = new TF1(DecayName,f_etaDalitz,2.*eMass,etaMass);
   } else if (DecayName == "eta->gmm") {
-      TF1 *h_Mass = new TF1(DecayName,f_etaDalitz2,2.*muMass,etaMass);
+      MassFunction = new TF1(DecayName,f_etaDalitz2,2.*muMass,etaMass);
 
   } else if (DecayName == "etap->gee") {
-      TF1 *h_Mass = new TF1(DecayName,f_etapDalitz,2.*eMass,etapMass);
+      MassFunction = new TF1(DecayName,f_etapDalitz,2.*eMass,etapMass);
   } else if (DecayName == "etap->gmm") {
-      TF1 *h_Mass = new TF1(DecayName,f_etapDalitz2,2.*muMass,etapMass);
+      MassFunction = new TF1(DecayName,f_etapDalitz2,2.*muMass,etapMass);
 
   } else if (DecayName == "etap->rho0g") {
-      TF1 *h_Mass = new TF1(DecayName,f_etapRho0g,2.*eMass,etapMass);
+      MassFunction = new TF1(DecayName,f_etapRho0g,2.*eMass,etapMass);
 
   } else if (DecayName == "omega->pi0ee") {
-      TF1 *h_Mass = new TF1(DecayName,f_omegaDalitz,2.*eMass,omegaMass-pi0Mass);
+      MassFunction = new TF1(DecayName,f_omegaDalitz,2.*eMass,omegaMass-pi0Mass);
 
   } else if (DecayName == "omega->ee") {
-      TF1 *h_Mass = new TF1(DecayName,f_omegaee,2.*pi0Mass,2*omegaMass); 
+      MassFunction = new TF1(DecayName,f_omegaee,2.*pi0Mass,2*omegaMass); 
 
   } else if (DecayName == "omega->pi0mm") {
-      TF1 *h_Mass = new TF1(DecayName,f_omegaDalitz2,2.*muMass,omegaMass-pi0Mass);
+      MassFunction = new TF1(DecayName,f_omegaDalitz2,2.*muMass,omegaMass-pi0Mass);
   } else if (DecayName == "omega->mm") {
-      TF1 *h_Mass = new TF1(DecayName,f_omegamm,2.*pi0Mass,2*omegaMass); 
+      MassFunction = new TF1(DecayName,f_omegamm,2.*pi0Mass,2*omegaMass); 
 
   } else if (DecayName == "g->ee") {
-      TF1 *h_Mass = new TF1(DecayName,f_gee,2.*eMass,vphotonMass); 
+      MassFunction = new TF1(DecayName,f_gee,2.*eMass,vphotonMass); 
 
   } else if (DecayName == "rho0->ee") {
-      TF1 *h_Mass = new TF1(DecayName,f_rho0ee,2.*piMass,2*rho0Mass); 
+      MassFunction = new TF1(DecayName,f_rho0ee,2.*piMass,2*rho0Mass); 
   } else if (DecayName == "rho0->mm") {
-      TF1 *h_Mass = new TF1(DecayName,f_rho0mm,2.*piMass,2*rho0Mass);
+      MassFunction = new TF1(DecayName,f_rho0mm,2.*piMass,2*rho0Mass);
 
   } else if (DecayName == "phi->ee") {
-      TF1 *h_Mass = new TF1(DecayName,f_phiee,2.*pi0Mass,2*phiMass); 
+      MassFunction = new TF1(DecayName,f_phiee,2.*pi0Mass,2*phiMass); 
   } else if (DecayName == "phi->mm") {
-      TF1 *h_Mass = new TF1(DecayName,f_phimm,2.*pi0Mass,2*phiMass); 
+      MassFunction = new TF1(DecayName,f_phimm,2.*pi0Mass,2*phiMass); 
   }
 }
 
