@@ -4,10 +4,18 @@
 //
 // currently implemented:
 //
-//   PhotonConversion
-//   
+//   PhotonConvert(photon, electron, positron)
+//            converts photon into e+e- in the high energy limit, e+e- collinear with photon,
+//            energy split from EnergySplit = 1 - 4/3 x(1-x) (PDG)
+//   BremsEnergyLoss(xX0)
+//            returns random fractional energy loss of electron traversing xX0 radiation lengths,
+//            number of photons Poisson with mean BremsPhotons(xX0,kmin,kmax), photon energy
+//            fraction y from BremsEnergy = 1/y (4/3(1-y) + y^2) for 0.005 < y < 0.99 (PDG)
 //
-// Axel Drees  9/22/2021 
+//
+// Axel Drees  9/22/2021
+// 12/20/2026  code review: BremsEnergyLoss summed only last photon (BEtot = +BE), now
+//             combines all photons emitted successively
 //
 
 #ifndef IntMat_h
@@ -63,8 +71,7 @@ void PhotonConvert(TLorentzVector &photon, TLorentzVector &electron, TLorentzVec
 //
 // Axel Drees 10/19/2018 
 //
-  Double_t pi = 3.14159;                              // define pi
-  Double_t px,py,pz,E;                                // define generic 4 vector component 
+  Double_t px,py,pz,E;                               // define generic 4 vector component 
   Double_t me = 0.000511;                             // electron mass in GeV
   Double_t e0 = me/photon.E();                        // minimum energy is leectron mass 
 //
@@ -111,12 +118,14 @@ Double_t BremsEnergyLoss(Double_t xX0) {
   Int_t Nbrems = randy.Poisson(AvgBrems);
 //  std::cout << "avg number of brems photons  " << AvgBrems << " number of brems photons " << Nbrems << std::endl;
 
+  Double_t Eremain = 1.;                           // fraction of electron energy remaining
   for (int i=0; i<Nbrems; i++){
-     BE = h->GetRandom();
+     BE = h->GetRandom();                          // photon energy as fraction of current electron energy
 //     std::cout << "energy of photon " << i << "  " << BE << std::endl;
-     BEtot = +BE;
-  } 
-  return BEtot; 
+     Eremain = Eremain*(1.-BE);                    // successive photons are emitted from the degraded electron
+  }
+  BEtot = 1.-Eremain;                              // total fractional energy loss (was BEtot = +BE, i.e. last photon only)
+  return BEtot;
 }
 
 

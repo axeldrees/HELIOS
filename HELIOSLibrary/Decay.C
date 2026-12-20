@@ -7,7 +7,8 @@
 //
 // Axel Drees 11/19/2019
 // addaped to HELIOS 9/21/2021
-//  
+// 12/20/2026 code review: rho0->mm uses f_rho0mm (was f_rho0ee), cleaner 4 vector in ThreeBodyDecay
+//
 //
 //
 
@@ -263,9 +264,9 @@ void Decay::ThreeBodyDecay(TLorentzVector &parent, TLorentzVector &daughter1, TL
 
   TVector3 boost = parent.BoostVector();              // boost vector of parent particle
 
-  Double_t m12,m13;                                   // enery of daugther 1&2 1&3 pair in parent rest frame
-  Double_t m12lo = pow(md[0]+md[1], 2);               // min. energy for daughters 1&2
-  Double_t m12hi = pow(mp-md[2], 2);                  // max. energy for daugthers 1&2
+  Double_t m12,m13;                                   // invariant mass of daugther 1&2 and 1&3 pairs
+  Double_t m12lo = pow(md[0]+md[1], 2);               // min. mass^2 for daughters 1&2
+  Double_t m12hi = pow(mp-md[2], 2);                  // max. mass^2 for daugthers 1&2
   Double_t m13lo = pow(md[0]+md[2], 2);               // dito daughters 1&3 
   Double_t m13hi = pow(mp-md[1], 2);
   
@@ -297,10 +298,10 @@ void Decay::ThreeBodyDecay(TLorentzVector &parent, TLorentzVector &daughter1, TL
   daughter3.SetPxPyPzE(px,py,pz,Ed3);                 // set 4 vector of 3 decay particle
   daughter3.Boost(boost);                             // boost with parent momentum
 
-  TLorentzVector temp = -(parent-daughter3);
+  TLorentzVector temp = parent-daughter3;             // 4 vector of daughter 1&2 system with mass m12
 
 //
-// generate daughter 1 & 2 as two body decay of -(parent-daughter3)
+// generate daughter 1 & 2 as two body decay of (parent-daughter3)
   TwoBodyDecay(temp,daughter1,daughter2);
 
   if(debug) {
@@ -366,7 +367,7 @@ void Decay::SetMassDistributions(){
   } else if (DecayName == "rho0->ee") {
       TF1 *h_Mass = new TF1(DecayName,f_rho0ee,2.*pi0Mass,2*rho0Mass); 
   } else if (DecayName == "rho0->mm") {
-      TF1 *h_Mass = new TF1(DecayName,f_rho0ee,2.*pi0Mass,2*rho0Mass); 
+      TF1 *h_Mass = new TF1(DecayName,f_rho0mm,2.*pi0Mass,2*rho0Mass);
 
   } else if (DecayName == "phi->ee") {
       TF1 *h_Mass = new TF1(DecayName,f_phiee,2.*pi0Mass,2*phiMass); 

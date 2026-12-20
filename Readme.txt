@@ -2,78 +2,119 @@ HH  HH EEEEEE LL     IIII   OOO    SSSSS
 HH  HH EE     LL      II   O   O  SS
 HHHHHH EEEEE  LL      II  O     O  SSSS
 HH  HH EE     LL      II   O   O      SS
-HH  HH EEEEEE LLLLLL IIII   OOO   SSSSS         
+HH  HH EEEEEE LLLLLL IIII   OOO   SSSSS
 
 FAST SIMULATION          Axel Drees 2021
-last updated 11/14/2023
+last updated 12/20/2026
 
-Standalone fast simulation package that run in ROOT framework (version 6). 
-Designed to aid systematic studies of measurements of photons and lepton 
-pairs in high energy p+p, p+A and A+A collisions, in particular with PHENIX. 
+Standalone fast simulation package that run in ROOT framework (version 6, tested with 6.32.04).
+Designed to aid systematic studies of measurements of photons and lepton
+pairs in high energy p+p, p+A and A+A collisions, in particular with PHENIX.
 
 All necessary files of the HELIOS package are in /HELIOSLibrary/. Example code that
-uses HELIOS package can be found in the top directory. After updateing the download 
-locations in /HELIOSLibrary/HELIOSLibrary.h and /HELIOSLibrary/GPRfiles/GPRFileNames.h 
-the example code can be executed at the ROOT prompt in ROOT 6.  
+uses HELIOS package can be found in the top directory. After updateing the download
+locations in /HELIOSLibrary/HELIOSLibrary.h and /HELIOSLibrary/GPRfiles/GPRFileNames.h
+the example code can be executed at the ROOT prompt in ROOT 6, e.g.
+
+   root [0] .x TestDecay.C
+
+Source code: https://github.com/axeldrees/HELIOS (history before 4/2026 in HELIOS-OLD)
 
 content of /HELIOSLibrary/
 
 main include file for user program
-- HELIOSLibrary.h             use #include "...path../HELIOSLibrary.h" to include all necessary 
+- HELIOSLibrary.h             use #include "...path../HELIOSLibrary.h" to include all necessary
                               components of HELIOS in your code
 Particle generator
-- PDG.h                       Collection of particle properties and constants
+- PDG.h                       Collection of particle properties and constants (masses, widths, PDG IDs,
+                              decay lengths, branching ratios, formfactor slopes)
 - KinematicDistributions.h    Collection of kinematic distributions of various particles
-- Particle.C, Particle.h      Particle Class - inherets from TLorentzVector, 
-                              defines, particles and decays, includes 3-momentum generator 
-                              and generates decay particles using decay class 
+                              (Hagedorn, prompt photons, SPS, GPR parameterizations of pi and eta/pi)
+- Particle.C, Particle.h      Particle Class - inherets from TLorentzVector,
+                              defines, particles and decays, includes 3-momentum generator
+                              and generates decay particles using decay class
 - Decay.C, Decay.h            Decay Class, used by Particle to generate decays
-- DecayAuxilliaryFunctions.h  collection of functions used in Decay Class 
+- DecayAuxilliaryFunctions.h  collection of functions used in Decay Class (Kroll-Wada, formfactors,
+                              Breit-Wigner, Gounaris-Sakurai, rho line shape)
+- GPRfiles/                   data files with Gaussian Process Regression fits used in KinematicDistributions.h,
+                              GPRFileNames.h collects their full path names
 
 Interaction with matter
-- InteractionWithMaterial.h   simulation of physics processes like Photon conversions, bremmsstrahlung etc. 
+- InteractionWithMaterial.h   simulation of physics processes like Photon conversions, bremmsstrahlung etc.
 
 Experiment specific simulation
 - PHENIXSetup.h               collection of constants defining PHENIXDetector
-- PHENIXDetector.C, PHENIXDetector.h                  
-                              PHENIX detector class used to approximate acceptance and detector response 
+- PHENIXDetector.C, PHENIXDetector.h
+                              PHENIX detector class used to approximate acceptance and detector response
                               of the main PHENIX central arm detectors, EMCal and DC/PC1
+
+Output
+- WriteEvent.C, WriteEvent.h  particle lists for ROOT and OSCAR output (not included by default, see
+                              commented line in HELIOSLibrary.h)
+
+Other files
+- DalitzDecaySimAI.c          standalone test of pi0 Dalitz decay kinematics with TGenPhaseSpace
+- PHENIXSetup - Copy.h        older copy of PHENIXSetup.h, not used
 
 Example codes running HELIOS fast simulation, can be executed at ROOT prompt (needs MyPlot class see below)
 
 - TestDecay.C                 Example of use of Particle class without PHENIX detector simulation
-                              tests Particle and Decay class: generates all implemented decays 
+                              tests Particle and Decay class: generates all implemented decays
                               and plots photons and e+e- pairs properties
 
-- TestEMCalReso.C             Combines use of Particle class and EMCal fast simulation to simulate 
-                              pi0 and EMCal response. Calculate energy resolution and shift of scale from pion mass (gamma+gamma) and its RMS as function of energy.      
+- TestDecayNew.C              pi0 decays (gg or Dalitz) with EMCal shower reconstruction of the
+                              decay photons, eta and omega sections currently commented out
 
-- TestElectron.C              Simulates electrons and determines E/p distribution.  
+- TestEMCalReso.C             Combines use of Particle class and EMCal fast simulation to simulate
+                              pi0 and EMCal response. Calculate energy resolution and shift of scale from
+                              pion mass (gamma+gamma) and its RMS as function of energy.
 
-- TestDCReso.C                Simulates pi+ and pi- to determine momentum and position resolution 
+- TestElectron.C              Simulates electrons and determines E/p distribution.
+
+- TestDCReso.C                Simulates pi+ and pi- to determine momentum and position resolution
                               of tracking as function of pt.
 
-- DirectGamma.C               Example code to detemine photons from hadron decays
-                              generates direct photons, and photons from hadron decays, 
-                              true and reconstructed and histograms various properties like g_hadron/g_pion
- 
-- efFastSim.C                 simulates pi0 decay to gamma+gamma, converts one photon to e+e- and 
-                              determines the conditional acceptance efficiency <ef> for the second 
-                              decay photon to be detected in the EMCal if the e+e- pair was 
-                              reconstructed. Also simulates systematic change of <ef> with variations of energy scale uncertainty, energy resolution, non linearity of energy scale, and different input pt distributions.                            
+- efFastSim.C                 simulates pi0 decay to gamma+gamma, converts one photon to e+e- and
+                              determines the conditional acceptance efficiency <ef> for the second
+                              decay photon to be detected in the EMCal if the e+e- pair was
+                              reconstructed. Also simulates systematic change of <ef> with variations of
+                              energy scale uncertainty, energy resolution, non linearity of energy scale,
+                              and different input pt distributions.
+                              NOTE: needs update, calls VTXConversion() without the vertex argument
 
-the example codes heavily use the MyPlot class for displaying graphs, this class is not needed 
+- WriteOscarOutput.C          write generated events in OSCAR1999A format
+- WriteROOTOutput.C           write generated events to a ROOT file
+                              NOTE: both need WriteEvent.C, which is not included in HELIOSLibrary.h
+
+Units: masses, momenta and energies in GeV, decay lengths and vertex positions in cm,
+       PHENIX detector geometry in m, angles in rad
+
+Review 12/20/2026 - corrections to the library (details in header files):
+- mu- had electron mass and charge +1, all decays to mu+mu- were affected
+- Delta->Ng and Lambda->ppi- decayed into massless daughters
+- BR eta->mu mu gamma and eta->mu mu were 10x too large, neutron mass in GeV, K0s->2pi0 BR, pi in full precision
+- rho0->mm used the e+e- line shape, (mT)^3/2 factor of rho line shape had exponent 1 (integer division 3/2)
+- mass dependent width in Gounaris-Sakurai used m_l instead of m_l^2 (large effect for omega->mm)
+- decay length of K0s and Lambda used pt instead of p
+- DecayMultiBranch weight used number of all branches instead of selected branches
+- Decay::SetName accepted any name (always true condition)
+- BremsEnergyLoss returned only the last photon
+- PHENIXDetector: phi wrapping, charge flip in SmearPt, ElectronMomentum resolution terms and PbGl,
+  legacy EMCalPhi coordinate swap
+- KinematicDistributions: PromptPhotonYield parameter index, array sizes in Eta2Pi and Flat
+
+the example codes heavily use the MyPlot class for displaying graphs, this class is not needed
 to run HELIOS fast simulations. Code is located in /MyPlotting/
 
 TCanvas *Canvas (name,  width, height, x-position, y-position, logy=0, logx=0 )
-•   Creates default TCanvas of “name” with width and height and upper left corner at x-, x-position     
+•   Creates default TCanvas of “name” with width and height and upper left corner at x-, x-position
 •   Log x or y scales optional
 •   Sets  LeftMargin, RightMargin, TopMargin, and BottomMargin to default values, which can be changed (see below)
 
 TFrame *Frame (name,  xAxisLable,  yAxisLable,  xmin,  xmax, ymin, ymax, centerTitle=0);
-•   Creates a default TFrame with axis labels and axis ranges 
-•   Center axis labels optional  
-•   Axis title offset, size and font set to default values, which can be changed (see below) 
+•   Creates a default TFrame with axis labels and axis ranges
+•   Center axis labels optional
+•   Axis title offset, size and font set to default values, which can be changed (see below)
 
 TLegend *Legend (name, xmin, ymin, xmax, ymax, ScaleDefaultSize=1.);
 •   Creates a default legend at with 0 < xmin,xmax,ymin,ymax < 1
@@ -89,17 +130,17 @@ Change default parameters before creating canvas:
 •   SetTopMargin(t)         default 0.02
 
 Change default parameters before creating frame:
-•   SetFont(i)              default   42 
-•   SetxTitleOffset(t)      default    1.1  
+•   SetFont(i)              default   42
+•   SetxTitleOffset(t)      default    1.1
 •   SetyTitleOffset(t)      default   1.1
 •   SetTitleSize(t)         default   0.06
-•   void SetLabelSize(t)    default   0.05 
+•   void SetLabelSize(t)    default   0.05
 •   SetLegendSize(t)        default   0.05
 •   SetLegendColor(t)       default  kBlack
 
 Restore default parameters for next canvas/frame with Reset()
 
- 
+
 
 Description of HELIOS package from header files
 
@@ -109,13 +150,16 @@ Description of HELIOS package from header files
 //  defines string with full pathlength to local directory of HELIOS package
 //  used for some data files
 //  
-//  this string need to be updated for installation on new computer 
+// this string need to be updated for installation on new computer
 //  e.g.  C:/root_v6.22.06/macros/HELIOS/
+// the same path is used for the data files in GPRfiles/GPRFileNames.h, update it there as well
+//
+// include order: PDG.h (constants), InteractionWithMaterial.h, KinematicDistributions.h,
+//                Particle.C (includes Decay.C), PHENIXSetup.h, PHENIXDetector.C
 //
 //  Axel Drees 11/15/2021
 //
-//
-////////////////////////////////////////////////////////////////////////////////////////////////////////
+////// PDG.h ///////////////////////////////////////////////////////////////////////////////////////////////
 //
 // Particle Properties used in HELIOS from PDG: https://pdg.lbl.gov/2021
 //
@@ -126,7 +170,22 @@ Description of HELIOS package from header files
 // Roli Esha  5/13/2022  added photonMass = 0
 // Axel Drees 11/18/2022 added several decays 
 // Axel Drees 3/21/2023  added J/psi and psi(2s), and previously Lamda and K0s
-//  
+// Axel Drees 4/16/2025  added virtual photon (vphoton, g->ee)
+//            12/20/2026 code review: pi to full precision, neutron mass in GeV,
+//                       BR eta->gmm and eta->mm corrected (were 10x too large),
+//                       K0s->2pi0 updated to PDG 2024
+//
+// content:
+//   constants            pi, alpha
+//   masses               in GeV/c^2
+//   widths               in GeV, for particles with finite width mass distribution
+//   PDG IDs              PDG Monte Carlo numbering scheme
+//   decay lengths        c*tau in cm for weak decays
+//   branching ratios     for all decay branches defined in Particle.C
+//   formfactor slopes    b = 1/Lambda^2 in GeV^-2 for Dalitz decays (Lepton G parameterization)
+//   particle ratios      at high pt, used as weights for mt scaled pt distributions
+//   PDG_Charge(ID)       returns charge of particle with PDG ID
+//
 //// KinematicDistributions.h //////////////////////////////////////////////////////////////////////////
 //
 // collection of momentum spectra of various particles
@@ -134,18 +193,28 @@ Description of HELIOS package from header files
 // currently implemented:
 //
 //   TF1 Hagedorn (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
+//       invariant yield 1/pt dN/dpt
 //   TF1 HagedornYield (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
+//       yield dN/dpt, use this to generate pt with GetRandom()
+//   TF1 HagedornErf (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
+//       invariant yield multiplied with Erf(mt)
 //       default parameters for Au+Au 200 (see Alan Dion thesis for details)
 //       pp 200 parameters: 377., 0.356, 0.068, 0.7, -8.25
+//       all use mt scaling from pi0: mt = sqrt(pt^2 + m^2 - m_pi0^2)
+//       note: argument order is upper limit before lower limit
 //
 //   TF1 PromptPhotonYield(name, upperlim, lowerlim, a=0.0066, b=6.4, c=0.4, n=17.6, s=200.)
-//       Prompt photon function fit from PPG140 fit to pp 200
+//       Prompt photon function fit from PPG140 fit to pp 200, yield pt*E d3N/dp3, s = sqrt(s) in GeV
 //
 //   double  Weight_GPR_pion_pp200(pt, opt=0)
-//           - uses GPR for pi0 from ppg202, and pi+/pi-  ppg030 & ppg101  - Roli Esha 11/10/2021  
-//           - return value+opt*error
+//           - uses GPR for pi0 from ppg202, and pi+/pi-  ppg030 & ppg101  - Roli Esha 11/10/2021
+//           - return value+opt*error, call Read_GPR_pion_pp200() once before use
 //   double  Weight_GPR_etapi_uni(pt, opt=0)
-//           - universal eta/pi ratio fro Yuanjie Ren thesis  
+//           - universal eta/pi ratio fro Yuanjie Ren thesis, call Read_GPR_etapi_uni() once before use
+//   double  Weight_GPR_etapi_0020(pt, opt=0), Weight_GPR_etapi_2060(pt, opt=0)
+//           - eta/pi ratio for Au+Au 0-20% and 20-60%, call Read_GPR_etapi_0020() / _2060() first
+//   TGraphErrors* Eta2Pi(file), Omega2Pi(file)
+//           - reads GPR eta/pi0 (500 points) or omega/pi0 (1000 points) ratio from file into graph
 //
 //   TF1 SPSptYield(name,mass,ptmin=0,ptmax=4)
 //   TF1 SPSrapidity(name,mass,ymin,ymax,ebeam=200)
@@ -162,7 +231,9 @@ Description of HELIOS package from header files
 // Axel Drees  11/11/2021 
 // Axel Drees  3/18/2022    add SPS kinematic distributions
 // Axel Drees  6/9/2022     add conversion from rapidity to eta, and mt scaling from m to m* 
-// Axel Drees  11/17/2022   debug and fix SPS rapidity distributions 
+// Axel Drees  11/17/2022   debug and fix SPS rapidity distributions
+// 12/20/2026  code review: include path of GPRFileNames.h relative, PromptPhotonYield fixed
+//             parameter index (5 -> 4), Eta2Pi graph size, Flat() array size, RapidityToEta in double
 //
 //// Particle.h //////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -181,16 +252,17 @@ Description of HELIOS package from header files
 //     pi+           stable
 //     pi-           stable
 //     eta           eta->gg, eta->gee, eta->gmm, eta->mm, eta->3pi0
-//     etap          etap->gg, etap->gee, etap-gmm, etap->wg, etap->2pi0eta
+//     etap          etap->gg, etap->gee, etap->gmm, etap->rho0g, etap->wg, etap->2pi0eta
 //     rho0          rho0->ee, rho0->mm
-//     omega         omega->ee, omega->mm  omega->pi0g, omega->pi0ee, omega->pi0mm     
+//     omega         omega->ee, omega->mm  omega->pi0g, omega->pi0ee, omega->pi0mm
 //     phi           phi->ee, phi->mm
-//     K0s           K0s->2pi0
+//     K0s           K0s->2pi0                 (finite decay length ct)
 //     jpsi          jpsi->ee, jpsi->mm
 //     psip          psip->ee, psip->mm
 //
-//     leptons     
+//     leptons and photons
 //     photon        stable
+//     vphoton       g->ee                     (virtual photon, mass sampled from 2m_e to 5 GeV)
 //     electron      stable
 //     positron      stable
 //     mu+           stable
@@ -201,26 +273,32 @@ Description of HELIOS package from header files
 //     Nucleon       generic nucleon
 //     proton        stable
 //     neutron       stable
-//     Lambda        Lambda->ppi-
-// 
-// generate random 3 vector 
-// GenerateP()     - there are three options implemented through over loading 
-//                 - flat, from pt spectrum, or pt, eta or y and phi spectra (see below)
-// GenerateVTX()   - generates decay vertex
+//     Lambda        Lambda->ppi-              (finite decay length ct)
 //
-// decays particle, three different options 
+// generate random 3 vector
+// GenerateP()     - there are five options implemented through over loading
+//                 - flat pt with |y|<0.5, flat pt and flat y in range, flat pt with TF1 for y,
+//                   pt from TF1 with |y|<0.5, or pt, phi and y from TF1s (see below)
+//                 - rap=true (default) interprets y as rapidity, rap=false as pseudorapidity
+// GenerateVtx()   - generates decay vertex, L = beta gamma ct along momentum, (0,0,0) if ct = 0
+//
+// decays particle, four different options
 // Decay()         - generate one random decay with probability equal to branching ratio
-// DecaySingleBranch(name)   - forces a particular decay
-// DecayMultiBranch(name[])  - forces a slected subset of decays 
-// DeacyFlat        - generates one random decay with equal probability for all defined branches
+//                   daughter weight = sum of defined branching ratios
+// DecaySingleBranch(name)   - forces a particular decay, daughter weight = BR of branch
+// DecayMultiBranch(name[],n)- forces a selected subset of n decays with equal probability,
+//                             daughter weight = BR x number of selected branches
+// DecayFlat()     - generates one random decay with equal probability for all defined branches
+//                   daughter weight = BR x number of branches
 //
 // member variables
 //
 // Double_t weight - allows to assign a weight to a given particle, e.g. dN/dpt for p generated flat
 //                 - Weight() returns value
-// Int_t PID       - PDG particle id, ID() returns value 
-// TString Name    - name used by HELIOS - defined in PDG, Name() returns value 
+// Int_t PID       - PDG particle id, ID() returns value
+// TString Name    - name used by HELIOS - defined in PDG, Name() returns value
 // Int_t Charge    - charge of particle - Charge() returns value
+// Double_t ct     - decay length c*tau in cm for weak decays (K0s, Lambda), 0 otherwise
 //
 // member functions:
 //
@@ -247,6 +325,10 @@ Description of HELIOS package from header files
 // 11/11/2022   3 body decays and updates   Axel Drees
 // 3/21/2023    add more particles & decays Axel Drees
 // 3/22/2023    add finite decay length     Axel Drees
+// 4/16/2025    add virtual photon          Axel Drees
+// 2/11/2026    generate flat in y range    Axel Drees
+// 12/20/2026   code review: mu- mass and charge, Delta and Lambda daughters,
+//              decay length with p, DecayMultiBranch weight, = operator copies ct and vtx
 //
 ////// Decay.h //////////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -255,20 +337,25 @@ Description of HELIOS package from header files
 // currently defined decay names (selfexplanatory) used to identify the correct parent specific decay branch 
 //
 //     "pi0->gg"       "pi0->gee"
-//     "eta->gg"       "eta->gee"         "eta->gmm"      "eta->mm"
+//     "eta->gg"       "eta->gee"         "eta->gmm"      "eta->mm"          "eta->3pi0"
 //     "etap->gg"      "etap->gee"        "etap->rho0g"   "etap->gmm"        "etap->wg"       "etap->2pi0eta"
 //     "omega->pi0g"   "omega->pi0ee"     "omega->ee"     "omega->pi0mm"     "omega->mm"
 //     "rho0->ee"      "rho0->mm"
-//     "phi->ee"       "phi->mm" 
-//     "jpsi->ee"      "jpsi->mm" 
-//     "psip->ee"      "psip->mm" 
+//     "phi->ee"       "phi->mm"
+//     "jpsi->ee"      "jpsi->mm"
+//     "psip->ee"      "psip->mm"
 //     "K0s->2pi0"
 //     "Delta->Ng"
-// 
-// currently defined decay types of decay branches used internaly to select correct decay function                                   
-//     "TwoBody"    two body decay 
-//     "Dalitz"     Dalitz decay
-//     "ThreeBody"  three body decay
+//     "Lambda->ppi-"
+//     "g->ee"
+//
+// currently defined decay types of decay branches used internaly to select correct decay function
+//     "TwoBody"    two body decay, isotropic in rest frame of parent
+//                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
+//                  (finite width), for all other decays the parent mass is used
+//     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
+//                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon
+//     "ThreeBody"  three body decay, uniform population of Dalitz plot (phase space)
 //
 // Particle class defines each decay branch for non stable particle with Decay constructor and sets 
 // properties using:
@@ -297,7 +384,62 @@ Description of HELIOS package from header files
 //  9/21/2021     addpted to HELIOS   
 //  3/18/2022     muon decay channels added 
 //  11/13/2022    3 body decays 
-//  22/03/2023    add more decays, including K0s          
+//  22/03/2023    add more decays, including K0s
+//  7/31/2025     anisotropic lepton pair decay for Dalitz decays
+//  12/20/2026    code review: SetName accepted any name (always true condition), now checks list,
+//                fixed typos in names (jpsi->mm, etap->2pi0eta, omega->pi0mm), added Lambda->ppi-,
+//                initialize loop index in = operator
+//
+////// DecayAuxilliaryFunctions.h ///////////////////////////////////////////////////////////////////////////////////////
+//
+// Auxiliary functions used in Class Decays  
+//
+// mass distributions functions use to define TF1's for Dalitz Decays: 
+//
+// f_pi0Dalitz           ee Dalitz
+// f_etaDalitz 
+// f_etapDalitz 
+// f_omegaDalitz 
+// f_etaDalitz2          mumu Dalitz
+// f_etapDalitz2 
+// f_omegaDalitz2 
+//
+// mass distributions functions used to define TF1's for 2 body decays with finite width:
+//
+// f_gee
+// f_omegaee
+// f_rho0ee
+// f_phiee
+// f_omegamm
+// f_rho0mm
+// f_phimm
+//
+// Support functions:
+// 
+// KrollWada:        is a generalized Kroll Wada Function for p -> o e+e-, where p is the parent 
+//                   and o is the "other" particle. For o being a photon this will be the well 
+//                   known Kroll Wada distribution. 
+//
+// BreitWigner:      Breit-Wigner parameterisation of resonances.
+//
+// GounarisSakurai:  Generalized Breit-Wigner function, commonly used for all 2 body decays
+//                   with finite width. Uses mass dependent width
+//                   Gamma(m) = Gamma0 m0/m ((m^2/4-ml^2)/(m0^2/4-ml^2))^3/2 and pion phase space
+//                   factor (1-4 m_pi^2/m^2)^3/2, i.e. TF1 ranges must start above 2 m_pi.
+//
+// EMTFormFactor:    Lepton G parameterization of Electro Magnetic Tranition Form Factor in
+//                   Dalitz decays |F|^2 = (1-b m^2)^-2, b = 1/Lambda^2 in GeV^-2 (see PDG.h).
+//
+// rho0 line shape:  GounarisSakurai x (m T)^3/2 exp(-m/T), T = T_rho0_ll (NA60)
+//
+// all distributions are used as shapes only, normalization is arbitrary
+//
+// Axel Drees 8/30/2021
+// expanded   9/9/2021
+// muon decays added 3/18/2022
+// bug fix 3/2 -> 1.5 8/1/2025
+// 12/20/2026 code review: 3/2 -> 1.5 applied to f_rho0ee and f_rho0mm (integer division gave exponent 1),
+//            mass dependent width in GounarisSakurai used ml instead of ml^2 in denominator
 //
 //// InteractionWithMaterial.h //////////////////////////////////////////////////////////////////////////
 //
@@ -305,18 +447,33 @@ Description of HELIOS package from header files
 //
 // currently implemented:
 //
-//   PhotonConversion
-//   
+//   PhotonConvert(photon, electron, positron)
+//            converts photon into e+e- in the high energy limit, e+e- collinear with photon,
+//            energy split from EnergySplit = 1 - 4/3 x(1-x) (PDG)
+//   BremsEnergyLoss(xX0)
+//            returns random fractional energy loss of electron traversing xX0 radiation lengths,
+//            number of photons Poisson with mean BremsPhotons(xX0,kmin,kmax), photon energy
+//            fraction y from BremsEnergy = 1/y (4/3(1-y) + y^2) for 0.005 < y < 0.99 (PDG)
 //
-// Axel Drees  9/22/2021 
+//
+// Axel Drees  9/22/2021
+// 12/20/2026  code review: BremsEnergyLoss summed only last photon (BEtot = +BE), now
+//             combines all photons emitted successively
 //
 /////// PHENIXSetup.h //////////////////////////////////////////////////////////////////////////////////////////
 //
 // Collection of constants defining PHENIX Setup 
 // used in Class PHENIX 
 //
+// FIELD    selects magnetic field configuration, only ++ (FIELD 0) is implemented
+// RHICrun  selects run specific settings: 4 (run 4, ppg086 tracking, no VTX) or 14 (Au+Au run 14
+//          dead areas, VTX material for runs > 10), other values give zero tracking resolution
+//
+// units: lengths in m (VTX_R in cm), angles in rad, bend constants k in rad GeV
+//
 // Axel Drees 9/14/2021
-//  
+// 12/20/2026 code review: comments on units corrected (position resolution constants are in m)
+//
 //////   PHENIXDetector.h //////////////////////////////////////////////////////////////////
 //
 // HELIOS PHENIXDetector Class used to approximate acceptance and detector response 
@@ -325,86 +482,50 @@ Description of HELIOS package from header files
 //
 // PHENIXDetector()     constructor, sets private member variables not specific to a particle   
 //
-// high level member functions to generated PHENIX "default" response 
+// high level interface to PHENIX stand alone fast simulation
+// - ReconstructParticleShower(ID, particle, vtx2)  returns reconstructed EMCal shower for photons and
+//                                            electrons from primary (vtx2 = 0,0,0) or secondary vertex
+//                                            (vtx2 in cm), empty TLorentzVector if not in acceptance
+// - InEMCalAcceptance(ID, particle, vtx2)    checks EMCal acceptance including magnetic field bend for
+//                                            charged particles, sets arm, sector and local coordinates
+// - ReconstructShower(ID)                    applies energy and position resolution, must be called
+//                                            after InEMCalAcceptance()
+//
+// LEGACY high level member functions to generated PHENIX "default" response (primary vertex only)
 // - CharacterizeTrack(particle, charge, id)  sets private member variables for particle
-// - ReconstructTrack(particle, id)           returns TLorentzVector with reconstructed charged track
-// - ReconstructShower(particle, id)          returns TLorentzVector with reconstrcuted EMCal shower 
-// 
-// more specific public member functions that can be used for systematic studies by 
-// variing default response, more detailed description can be found in PHENIXDetector.C
-// 
-// general:
-// - InAcceptance(particle,charge)            Ideal PHENIX acceptance - checks if particle is in acceptance 
-// EMCal
-// - EMCalSector(phi)                         returns sector number 
-// - EMCalSectorCoordinates(phi,theta, y, z)  returns x,z in local sector coordinates 
-// - EMCalLive(sector)                        returns true or false, implemented statistically without dead
-// - SmearEnergy(energy, opt, c1, c2)         returns smeared energy, default parameters opt 0=PbSc, 1=PbGl,  
-//                                            all other values use provided c1, c2
-// - SmearEMCalPosition(energy, x, opt)       returns smeared position, 
-//                                            x is distance from sector center, opt 0=PbSc, 1=PbGl
-// - ShowerEnergyCorrection(energy, sinT)     returns energy correction based on impact angle 
-// - ShowerEnergyCorrection(energy, y, z)     returns energy correction based on impact angle (for photons only)
-// - EMCalImpactAngle(particle, id)           returns sinT impact angle on calorimeter 
-// - EMCalPhi(particle, q)                    returns phi angle of charged particle at calorimeter  
-// - NonLinearEnergy(energy, c0, c1, c2)      optional nonlinearty with parameters c0=1.003, c1=0.05, c2=1.77
-//                                            not used in default shower reconstruction
-// DC/PC1
-// - SmearPt(pt, q)                           returns smeared pt, charge may change at very high momenta
-// - SmearDCphi0(pt, phi0)                    returns smeared phi             
-// - SmearDCeta(pt, eta0)                     returns smeared eta
-// - DCPhi(particle, q)                       returns phi angle at DC 
-// - RICHPhi(particle, q)                     dito at RICH 
-// other functions
-// - ElectronMomentum(E, p)                   calculates weighted average of electron momentum from reconstructed 
-//                                            E and p   
-// - VTXConversion()                          returns 1-4 if a conversion in VTX layer will occure, else 0 
-//
-// member functions that return private member variables, can be accessed after creating defaul response to particle 
-// - Arm()
-// - Sector()
-// - SectorY()
-// - SectorZ()
-// - SectorSinT()
-// - Phi_EMCal(){
-// - Phi_DC()
-// - Phi_DC()
-// - Phi_RICH()
-//
-// Axel Drees
-// updated 11/16/2021
-//
-////////////////////////////////////////////////////////////////////////////////////////////////////////
+// - ReconstructTrack(particle, charge)       returns TLorentzVector with reconstructed charged track
+// - ReconstructShower(particle, id)          returns TLorentzVector with reconstrcuted EMCal shower
+////// WriteEvent.h ////////////////////////////////////////////////////////////////////////////////////////
 //
 // 
 // WriteEvent class is used to create particle list so as to write ROOT and Oscar output 
 // WriteTrack stores the information at track level
 //  
 // Event level functions:
-//      GetNStable / SetNStable()       - returns/sets the total number of stable particles in an event
-//  AddEntry()              - adds a track to the event
-//  GetNEntries()           - returns total number of tracks in an event (all of parents and daughters)
-//  GetWriteTrack(int i)        - returns the ith track
+//     	GetNStable / SetNStable()    	- returns/sets the total number of stable particles in an event
+//	AddEntry() 		     	- adds a track to the event
+//	GetNEntries()			- returns total number of tracks in an event (all of parents and daughters)
+//	GetWriteTrack(int i)		- returns the ith track
 //
 //
 // Track level functions:
-//  GetFinal()          - returns 1 if particle is stable else 0 if it decays
-//  GetNum()            - returns the index of the track
-//  GetID()             - returns the PDG ID of the particle
-//  GetIst()            - always 0 (required in OSCAR1999A format)
-//  GetPx()             - returns x-component of track momentum
-//  GetPy()             - returns y-component of track momentum
-//  GetPz()             - returns z-component of track momentum
-//  GetEnergy()         - returns energy of the track
-//  GetMass()           - returns mass of the track
-//  GetBranch()         - returns the decay branch where it comes from
-//  GetParentIndex()        - returns the index of the immediate parent particle
-//  GetWeight()         - returns the weight of the track due to its branching ratio
-//      
-//  Every Get function comes with a similar Set function in order to set the variables
+//	GetFinal()			- returns 1 if particle is stable else 0 if it decays
+//	GetNum()			- returns the index of the track
+//	GetID()				- returns the PDG ID of the particle
+//	GetIst()			- always 0 (required in OSCAR1999A format)
+//	GetPx()				- returns x-component of track momentum
+//	GetPy()				- returns y-component of track momentum
+//	GetPz()				- returns z-component of track momentum
+//	GetEnergy()			- returns energy of the track
+//	GetMass()			- returns mass of the track
+//	GetBranch()			- returns the decay branch where it comes from
+//	GetParentIndex()		- returns the index of the immediate parent particle
+//	GetWeight()			- returns the weight of the track due to its branching ratio
+//		
+//	Every Get function comes with a similar Set function in order to set the variables
 //
-//  OpenOutputFile          - opens a text file to write out the OSCAR output
-//  WriteOscarEvent(std::ofstream* output_file, WriteEvent Event) - writes out OSCAR output directly [refer to WriteOscarOutput.C for more info]
+//	OpenOutputFile 			- opens a text file to write out the OSCAR output
+//	WriteOscarEvent(std::ofstream* output_file, WriteEvent Event) - writes out OSCAR output directly [refer to WriteOscarOutput.C for more info]
 //
 //  In order to get a ROOT output refer to WriteROOTOutput.C
 //

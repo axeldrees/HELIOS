@@ -9,14 +9,29 @@
 // Roli Esha  5/13/2022  added photonMass = 0
 // Axel Drees 11/18/2022 added several decays 
 // Axel Drees 3/21/2023  added J/psi and psi(2s), and previously Lamda and K0s
-//  
+// Axel Drees 4/16/2025  added virtual photon (vphoton, g->ee)
+//            12/20/2026 code review: pi to full precision, neutron mass in GeV,
+//                       BR eta->gmm and eta->mm corrected (were 10x too large),
+//                       K0s->2pi0 updated to PDG 2024
+//
+// content:
+//   constants            pi, alpha
+//   masses               in GeV/c^2
+//   widths               in GeV, for particles with finite width mass distribution
+//   PDG IDs              PDG Monte Carlo numbering scheme
+//   decay lengths        c*tau in cm for weak decays
+//   branching ratios     for all decay branches defined in Particle.C
+//   formfactor slopes    b = 1/Lambda^2 in GeV^-2 for Dalitz decays (Lepton G parameterization)
+//   particle ratios      at high pt, used as weights for mt scaled pt distributions
+//   PDG_Charge(ID)       returns charge of particle with PDG ID
+//
 #ifndef PDG_h
 #define PDG_h
 
 
 
 // constants
-  Double_t pi = 3.14159;                              // define pi
+  Double_t pi = 3.14159265358979;                     // define pi
   Double_t alpha = 1/137.;                            // fine structure constant
 
 // masses of defined particles
@@ -40,7 +55,7 @@
   Double_t DeltaMass   = 1.232;                          // Delta baryon average
   Double_t NucleonMass = 0.939;                        // Nucleon (p+n)/2
   Double_t protonMass  = 0.93827;
-  Double_t neutronMass = 1.00866;
+  Double_t neutronMass = 0.93957;                        // was 1.00866, which is the mass in atomic units u
   Double_t LambdaMass  = 1.11568;                        // lightest starnge baryon
 
 // width of particles
@@ -84,8 +99,8 @@
   Double_t BR_pi0_Dalitz    = 1-0.98823;
   Double_t BR_eta_gg        = 0.3941;
   Double_t BR_eta_Dalitz    = 0.0069;
-  Double_t BR_eta_Dalitz2   = 0.0031;                 // g mu mu
-  Double_t BR_eta_mm        = 0.000058;
+  Double_t BR_eta_Dalitz2   = 0.00031;                // g mu mu  (3.1+-0.4)e-4
+  Double_t BR_eta_mm        = 0.0000058;              // mu mu    (5.8+-0.8)e-6
   Double_t BR_eta_3pi0      = 0.3257;
   Double_t BR_omega_pi0g    = 0.0834;
   Double_t BR_omega_pi0ee   = 0.00077;
@@ -102,7 +117,7 @@
   Double_t BR_rho0_mm       = 0.000045;
   Double_t BR_phi_ee        = 0.000297;
   Double_t BR_phi_mm        = 0.000286;
-  Double_t BR_K0s_2pi0      = 0.314 ;
+  Double_t BR_K0s_2pi0      = 0.3069;
   Double_t BR_Delta_Ng      = 0.006;
   Double_t BR_Lambda_ppim   = 0.639;
   Double_t BR_jpsi_ee       = 0.05971;
@@ -112,11 +127,11 @@
   Double_t BR_g_ee          = 1;
 
 // transition formfactor slope values -> NA60 and Lepton G
-  Double_t b_pi0_Dalitz = 5.5;
-//  Double_t b_pi0_Dalitz = 0.03;   // needs to be checked
+  Double_t b_pi0_Dalitz = 5.5;    // Lepton G value used in EXODUS; current PDG slope a~0.033
+                                  // corresponds to b = a/m_pi0^2 ~ 1.8 GeV^-2 (effect < 15% at m_ee = m_pi0)
   Double_t b_eta_Dalitz = 1.934;
-  Double_t b_etap_Dalitz;
-  Double_t b_omega_pi0ll = 2.223; 
+  Double_t b_etap_Dalitz;         // not used, eta' uses a rho-like pole parameterization (see DecayAuxilliaryFunctions.h)
+  Double_t b_omega_pi0ll = 2.223;
 
 // effective temperature defining the line shape of rho -> ll (NA60)
   Double_t T_rho0_ll = 0.161; 

@@ -15,17 +15,17 @@
 //     pi+           stable
 //     pi-           stable
 //     eta           eta->gg, eta->gee, eta->gmm, eta->mm, eta->3pi0
-//     etap          etap->gg, etap->gee, etap-gmm, etap->wg, etap->2pi0eta
+//     etap          etap->gg, etap->gee, etap->gmm, etap->rho0g, etap->wg, etap->2pi0eta
 //     rho0          rho0->ee, rho0->mm
-//     omega         omega->ee, omega->mm  omega->pi0g, omega->pi0ee, omega->pi0mm     
+//     omega         omega->ee, omega->mm  omega->pi0g, omega->pi0ee, omega->pi0mm
 //     phi           phi->ee, phi->mm
-//     K0s           K0s->2pi0
+//     K0s           K0s->2pi0                 (finite decay length ct)
 //     jpsi          jpsi->ee, jpsi->mm
 //     psip          psip->ee, psip->mm
 //
-//     leptons     
+//     leptons and photons
 //     photon        stable
-//     vphoton       g->ee
+//     vphoton       g->ee                     (virtual photon, mass sampled from 2m_e to 5 GeV)
 //     electron      stable
 //     positron      stable
 //     mu+           stable
@@ -36,26 +36,32 @@
 //     Nucleon       generic nucleon
 //     proton        stable
 //     neutron       stable
-//     Lambda        Lambda->ppi-
-// 
-// generate random 3 vector 
-// GenerateP()     - there are three options implemented through over loading 
-//                 - flat, from pt spectrum, or pt, eta or y and phi spectra (see below)
-// GenerateVTX()   - generates decay vertex
+//     Lambda        Lambda->ppi-              (finite decay length ct)
 //
-// decays particle, three different options 
+// generate random 3 vector
+// GenerateP()     - there are five options implemented through over loading
+//                 - flat pt with |y|<0.5, flat pt and flat y in range, flat pt with TF1 for y,
+//                   pt from TF1 with |y|<0.5, or pt, phi and y from TF1s (see below)
+//                 - rap=true (default) interprets y as rapidity, rap=false as pseudorapidity
+// GenerateVtx()   - generates decay vertex, L = beta gamma ct along momentum, (0,0,0) if ct = 0
+//
+// decays particle, four different options
 // Decay()         - generate one random decay with probability equal to branching ratio
-// DecaySingleBranch(name)   - forces a particular decay
-// DecayMultiBranch(name[])  - forces a slected subset of decays 
-// DeacyFlat        - generates one random decay with equal probability for all defined branches
+//                   daughter weight = sum of defined branching ratios
+// DecaySingleBranch(name)   - forces a particular decay, daughter weight = BR of branch
+// DecayMultiBranch(name[],n)- forces a selected subset of n decays with equal probability,
+//                             daughter weight = BR x number of selected branches
+// DecayFlat()     - generates one random decay with equal probability for all defined branches
+//                   daughter weight = BR x number of branches
 //
 // member variables
 //
 // Double_t weight - allows to assign a weight to a given particle, e.g. dN/dpt for p generated flat
 //                 - Weight() returns value
-// Int_t PID       - PDG particle id, ID() returns value 
-// TString Name    - name used by HELIOS - defined in PDG, Name() returns value 
+// Int_t PID       - PDG particle id, ID() returns value
+// TString Name    - name used by HELIOS - defined in PDG, Name() returns value
 // Int_t Charge    - charge of particle - Charge() returns value
+// Double_t ct     - decay length c*tau in cm for weak decays (K0s, Lambda), 0 otherwise
 //
 // member functions:
 //
@@ -83,6 +89,9 @@
 // 3/21/2023    add more particles & decays Axel Drees
 // 3/22/2023    add finite decay length     Axel Drees
 // 4/16/2025    add virtual photon          Axel Drees
+// 2/11/2026    generate flat in y range    Axel Drees
+// 12/20/2026   code review: mu- mass and charge, Delta and Lambda daughters,
+//              decay length with p, DecayMultiBranch weight, = operator copies ct and vtx
 //
 #ifndef Particle_h
 #define Particle_h
@@ -112,8 +121,9 @@ public:
                                                                // rap=false uses pseudorapidity, if true use rapidity
   void GenerateP(TF1* PtSpectrum, Bool_t rap=true);           // generates pt from ptSpectrum, -pi<phi<pi, -0.5<y<0.5
                                                                // rap=false uses pseudorapidity, if true use rapidity
-  void GenerateP(TF1* Pt,TF1* PhiSpectrum, TF1* YSpectrum, Bool_t rap=true);    
-                                                               // generates 4 vector from TF1 ptSpectrum, PhiSpectrum, and EtaSpectrum
+                                                               // PtSpectrum must be the yield dN/dpt, not invariant yield
+  void GenerateP(TF1* Pt,TF1* PhiSpectrum, TF1* YSpectrum, Bool_t rap=true);
+                                                               // generates 4 vector from TF1 ptSpectrum, PhiSpectrum, and YSpectrum
                                                                // rap=false uses pseudorapidity, if true use rapidity
   void GenerateVtx();                                          // generates decay vertex location
 
@@ -154,7 +164,9 @@ void operator = (Particle const &otherParticle)
     id     = otherParticle.id;                        // set id  
     charge = otherParticle.charge;                    // set charge  
     weight = otherParticle.weight;                    // set weight  
-    mass   = otherParticle.mass;                      // set mass  
+    mass   = otherParticle.mass;                      // set mass
+    ct     = otherParticle.ct;                        // set decay length
+    vtx    = otherParticle.vtx;                       // set vertex
     stable = otherParticle.stable;                    // set stable
     double t_pt     = otherParticle.Pt();             // set 4-momentum 
     double t_eta    = otherParticle.Eta();

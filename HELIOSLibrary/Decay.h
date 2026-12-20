@@ -5,21 +5,25 @@
 // currently defined decay names (selfexplanatory) used to identify the correct parent specific decay branch 
 //
 //     "pi0->gg"       "pi0->gee"
-//     "eta->gg"       "eta->gee"         "eta->gmm"      "eta->mm"
+//     "eta->gg"       "eta->gee"         "eta->gmm"      "eta->mm"          "eta->3pi0"
 //     "etap->gg"      "etap->gee"        "etap->rho0g"   "etap->gmm"        "etap->wg"       "etap->2pi0eta"
 //     "omega->pi0g"   "omega->pi0ee"     "omega->ee"     "omega->pi0mm"     "omega->mm"
 //     "rho0->ee"      "rho0->mm"
-//     "phi->ee"       "phi->mm" 
-//     "jpsi->ee"      "jpsi->mm" 
-//     "psip->ee"      "psip->mm" 
+//     "phi->ee"       "phi->mm"
+//     "jpsi->ee"      "jpsi->mm"
+//     "psip->ee"      "psip->mm"
 //     "K0s->2pi0"
 //     "Delta->Ng"
+//     "Lambda->ppi-"
 //     "g->ee"
-// 
-// currently defined decay types of decay branches used internaly to select correct decay function                                   
-//     "TwoBody"    two body decay 
-//     "Dalitz"     Dalitz decay
-//     "ThreeBody"  three body decay
+//
+// currently defined decay types of decay branches used internaly to select correct decay function
+//     "TwoBody"    two body decay, isotropic in rest frame of parent
+//                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
+//                  (finite width), for all other decays the parent mass is used
+//     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
+//                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon
+//     "ThreeBody"  three body decay, uniform population of Dalitz plot (phase space)
 //
 // Particle class defines each decay branch for non stable particle with Decay constructor and sets 
 // properties using:
@@ -48,7 +52,11 @@
 //  9/21/2021     addpted to HELIOS   
 //  3/18/2022     muon decay channels added 
 //  11/13/2022    3 body decays 
-//  22/03/2023    add more decays, including K0s          
+//  22/03/2023    add more decays, including K0s
+//  7/31/2025     anisotropic lepton pair decay for Dalitz decays
+//  12/20/2026    code review: SetName accepted any name (always true condition), now checks list,
+//                fixed typos in names (jpsi->mm, etap->2pi0eta, omega->pi0mm), added Lambda->ppi-,
+//                initialize loop index in = operator
 //
 
 #ifndef Decay_h
@@ -87,7 +95,7 @@ class Decay {
   void SetBR(Double_t br){                                  // set branching ratios
     BR = br;
   }
-  void SetType(TString t){                                  // set decay time  
+  void SetType(TString t){                                  // set decay type
     if (t == "TwoBody" or t == "Dalitz" or t == "ThreeBody") {
       DecayType = t;
     } else {
@@ -96,20 +104,21 @@ class Decay {
     }
   }
   void SetName(TString n){
-    if (   n == "pi0->gg" or n == "pi0->gee" 
-        or n == "eta->gg" or n == "eta->gee" or "eta->gmm" or "eta->mm" or "eta->3pi0"
-        or n == "omega->pi0g"  or n == "omega->pi0ee" or n == "omega->ee" or n == "omega->gmm"
+    if (   n == "pi0->gg" or n == "pi0->gee"
+        or n == "eta->gg" or n == "eta->gee" or n == "eta->gmm" or n == "eta->mm" or n == "eta->3pi0"
+        or n == "omega->pi0g"  or n == "omega->pi0ee" or n == "omega->ee" or n == "omega->pi0mm" or n == "omega->mm"
         or n == "rho0->ee" or n == "rho0->mm"
-        or n == "etap->gg" or n == "etap->gee" or n == "etap->rho0g" or n == "etap->wg" or n == "etap->gmm" or n == "etap->2pieta"
+        or n == "etap->gg" or n == "etap->gee" or n == "etap->rho0g" or n == "etap->wg" or n == "etap->gmm" or n == "etap->2pi0eta"
         or n == "phi->ee" or  n == "phi->mm"
-        or n == "jpsi->ee" or  n == "jspi->mm"
+        or n == "jpsi->ee" or  n == "jpsi->mm"
         or n == "psip->ee" or  n == "psip->mm"
         or n == "K0s->2pi0"
         or n == "Delta->Ng"
+        or n == "Lambda->ppi-"
         or n == "g->ee") {
       DecayName = n;
     } else {
-      std::cout << " decay type " << n << " not known" << std::endl;
+      std::cout << " decay name " << n << " not known" << std::endl;
       DecayName = "unknown";
     }
   }
@@ -121,7 +130,7 @@ class Decay {
       Daughter[i] = daughter[i];
     }
   }                                                         // set parent kinematics
-  void SetParent(Double_t pt, Double_t phi, Double_t eta, Double_t m){
+  void SetParent(Double_t pt, Double_t phi, Double_t eta, Double_t m){   // note order: pt, phi, eta, m
     Parent.SetPtEtaPhiM(pt,eta,phi,m);
   }
   void SetMassDistributions();         // used for Dalitz decays and decays with finite width 
@@ -132,7 +141,7 @@ class Decay {
    DecayType = D.DecayType;
    DecayName = D.DecayName;
    NumberDecayParticles = D.NumberDecayParticles;
-   for (Int_t i; i<10;i++){
+   for (Int_t i=0; i<10;i++){
     Daughter[i] = D.Daughter[i];
    }
    BR = D.BR;

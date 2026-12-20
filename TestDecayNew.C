@@ -125,7 +125,7 @@ cout << "Hello word" << endl;
     ndecay=0;
     if (DoDecay) { 
       if (iopt == 1) pi0.DecayFlat();
-      if (iopt == 2) pi0.DecaySingleBranch("pi0->Dalitz");
+      if (iopt == 2) pi0.DecaySingleBranch("pi0->gee");             // was "pi0->Dalitz", which is not a defined branch
       if (iopt == 3) pi0.DecaySingleBranch("pi0->gg");
       ndecay = pi0.GetNumberOfDaughters();
     }

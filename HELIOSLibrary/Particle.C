@@ -7,7 +7,10 @@
 //
 // Axel Drees 11/19/2019
 // addaped to HELIOS 9/21/2021
-// updated to write ROOT and Oscar output 05/13/2022 
+// updated to write ROOT and Oscar output 05/13/2022
+// 12/20/2026 code review: mu- mass (was electron mass) and charge (was +1) fixed,
+//            Delta->Ng and Lambda->ppi- used wrong daughter list (massless daughters),
+//            decay length uses p instead of pt, DecayMultiBranch weight uses number of selected branches
 
 #include "Particle.h"
 
@@ -104,9 +107,9 @@
       mass = muMass;
       stable = true;
       SetPxPyPzE(0.,0.,0.,mass);
-    } else if (name =="mu-") {             // mu+
+    } else if (name =="mu-") {             // mu-
       id = mumID;
-      charge = +1;
+      charge = -1;
       weight = 1.;
       mass = muMass;
       stable = true;
@@ -416,7 +419,7 @@ void Particle::GenerateP(TF1* PtSpectrum, Bool_t rap=true) {
 
     if (ct != 0){
       Double_t ct1   = randy.Exp(ct);
-      Double_t betagamma = Pt()/mass;
+      Double_t betagamma = P()/mass;                          // decay length L = beta gamma c tau along momentum
       L = ct1*betagamma;      
       if (debug) std::cout << " GenerateVTX ct " << ct1 << " beta gamma " << betagamma << std::endl;
       if (debug) std::cout << " GenerateVTX L " << L << std::endl;
@@ -432,11 +435,11 @@ void Particle::GenerateP(TF1* PtSpectrum, Bool_t rap=true) {
 //
 // Define possible decay channel for !stable particle
 //
-// currently implemented decays
+// currently implemented decays: see list in Particle.h
 //
-//    pi0 -> gamma gamma
+// for each branch: decay type, decay name, number of daughters, branching ratio,
+//                  daughter 4 vectors at rest (sets daughter masses), and daughter PDG IDs
 //
-// 
 // Axel Drees 8/28/2021
 //
 
@@ -446,18 +449,18 @@ void Particle::DefineDecays(){
 
 // preset lorentz vector of possible decay particles
   TLorentzVector pi0(0.,0.,0.,pi0Mass);                  // define pi0 as possible decay particle
-  TLorentzVector pip(0.,0.,0.,piMass);                   // define pi0 as possible decay particle
-  TLorentzVector pim(0.,0.,0.,piMass);                   // define pi0 as possible decay particle
+  TLorentzVector pip(0.,0.,0.,piMass);                   // define pi+ as possible decay particle
+  TLorentzVector pim(0.,0.,0.,piMass);                   // define pi- as possible decay particle
   TLorentzVector photon(0.,0.,0.,0.);                    // define photon as possible decay particle
   TLorentzVector electron(0.,0.,0.,eMass);               // define electron as possible decay particle
   TLorentzVector positron(0.,0.,0.,eMass);               // define positron as possible decay particle
   TLorentzVector mup(0.,0.,0.,muMass);                   // define mu+ as possible decay particle
-  TLorentzVector mum(0.,0.,0.,eMass);                    // define mu- as possible decay particle
+  TLorentzVector mum(0.,0.,0.,muMass);                   // define mu- as possible decay particle
   TLorentzVector rho0(0.,0.,0.,rho0Mass);                // define rho0 as possible decay particle
   TLorentzVector omega(0.,0.,0.,omegaMass);              // define omega as possible decay particle
   TLorentzVector eta(0.,0.,0.,etaMass);                  // define eta as possible decay particle
-  TLorentzVector Nucleon(0.,0.,0.,NucleonMass);
-  TLorentzVector proton(0.,0.,0.,protonMass);            // define eta as possible decay particle
+  TLorentzVector Nucleon(0.,0.,0.,NucleonMass);          // define nucleon as possible decay particle
+  TLorentzVector proton(0.,0.,0.,protonMass);            // define proton as possible decay particle
  
   if (debug) std::cout << "#### DefineDecay ####################################" << std::endl;
 
@@ -845,9 +848,9 @@ void Particle::DefineDecays(){
      DecayBranch[0].SetBR(BR_Delta_Ng);
      daughter[0][0] = Nucleon;                            // set daughter 1
      daughterID[0][0] = NucleonID;
-     daughter[0][1] = photon;                            // set daughter 2 
+     daughter[0][1] = photon;                            // set daughter 2
      daughterID[0][1] = photonID;
-     DecayBranch[0].DefineDaughters(daughter[2]);           
+     DecayBranch[0].DefineDaughters(daughter[0]);
      NumberOfBranches++;
 
   } else if (name == "Lambda") {
@@ -859,9 +862,9 @@ void Particle::DefineDecays(){
      DecayBranch[0].SetBR(BR_Lambda_ppim);
      daughter[0][0] = proton;                            // set daughter 1
      daughterID[0][0] = protonID;
-     daughter[0][1] = pim;                            // set daughter 2 
+     daughter[0][1] = pim;                               // set daughter 2
      daughterID[0][1] = pimID;
-     DecayBranch[0].DefineDaughters(daughter[2]);           
+     DecayBranch[0].DefineDaughters(daughter[0]);
      NumberOfBranches++;
 
   } else {
@@ -974,10 +977,15 @@ void Particle::DecayMultiBranch(TString *ActiveBranch, Int_t nActive){
 
 // randomly select one decay branch from active branches
 
-  n   = randy.Uniform(0.,nActive);               // get random variable 0 to total active BR
-  nbr = activeBR[n];                             // get actual branch number 
+  if (n == 0) {                                  // none of the requested branches is defined
+    std::cout << " DecayMultiBranch: no requested decay branch defined for " << name << std::endl;
+    return;
+  }
+  Int_t nFound = n;                              // number of requested branches found
+  n   = randy.Uniform(0.,nFound);                // select one of the found branches with equal probability
+  nbr = activeBR[n];                             // get actual branch number
   br = DecayBranch[nbr].GetBR();                 // get branching ratio of this branch
-  br = br*NumberOfBranches;              
+  br = br*nFound;                                // weight = BR / selection probability (1/nFound)
   ExecuteDecay(nbr,br);                          // execute selected decay
 }
 

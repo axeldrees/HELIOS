@@ -5,19 +5,28 @@
 // currently implemented:
 //
 //   TF1 Hagedorn (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
-//   TF1 HagedornMt (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
+//       invariant yield 1/pt dN/dpt
 //   TF1 HagedornYield (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
+//       yield dN/dpt, use this to generate pt with GetRandom()
+//   TF1 HagedornErf (name, mass, upperlim, lowerlim, A=504.5, a=0.5169, b=0.1626, p0=0.7366, n=-8.274)
+//       invariant yield multiplied with Erf(mt)
 //       default parameters for Au+Au 200 (see Alan Dion thesis for details)
 //       pp 200 parameters: 377., 0.356, 0.068, 0.7, -8.25
+//       all use mt scaling from pi0: mt = sqrt(pt^2 + m^2 - m_pi0^2)
+//       note: argument order is upper limit before lower limit
 //
 //   TF1 PromptPhotonYield(name, upperlim, lowerlim, a=0.0066, b=6.4, c=0.4, n=17.6, s=200.)
-//       Prompt photon function fit from PPG140 fit to pp 200
+//       Prompt photon function fit from PPG140 fit to pp 200, yield pt*E d3N/dp3, s = sqrt(s) in GeV
 //
 //   double  Weight_GPR_pion_pp200(pt, opt=0)
-//           - uses GPR for pi0 from ppg202, and pi+/pi-  ppg030 & ppg101  - Roli Esha 11/10/2021  
-//           - return value+opt*error
+//           - uses GPR for pi0 from ppg202, and pi+/pi-  ppg030 & ppg101  - Roli Esha 11/10/2021
+//           - return value+opt*error, call Read_GPR_pion_pp200() once before use
 //   double  Weight_GPR_etapi_uni(pt, opt=0)
-//           - universal eta/pi ratio fro Yuanjie Ren thesis  
+//           - universal eta/pi ratio fro Yuanjie Ren thesis, call Read_GPR_etapi_uni() once before use
+//   double  Weight_GPR_etapi_0020(pt, opt=0), Weight_GPR_etapi_2060(pt, opt=0)
+//           - eta/pi ratio for Au+Au 0-20% and 20-60%, call Read_GPR_etapi_0020() / _2060() first
+//   TGraphErrors* Eta2Pi(file), Omega2Pi(file)
+//           - reads GPR eta/pi0 (500 points) or omega/pi0 (1000 points) ratio from file into graph
 //
 //   TF1 SPSptYield(name,mass,ptmin=0,ptmax=4)
 //   TF1 SPSrapidity(name,mass,ymin,ymax,ebeam=200)
@@ -34,7 +43,9 @@
 // Axel Drees  11/11/2021 
 // Axel Drees  3/18/2022    add SPS kinematic distributions
 // Axel Drees  6/9/2022     add conversion from rapidity to eta, and mt scaling from m to m* 
-// Axel Drees  11/17/2022   debug and fix SPS rapidity distributions 
+// Axel Drees  11/17/2022   debug and fix SPS rapidity distributions
+// 12/20/2026  code review: include path of GPRFileNames.h relative, PromptPhotonYield fixed
+//             parameter index (5 -> 4), Eta2Pi graph size, Flat() array size, RapidityToEta in double
 //
 
 #ifndef KinDist_h
@@ -50,7 +61,7 @@
 #include <TF1.h>
 #include <TRandom3.h>
 
-#include "/GPRfiles/GPRFileNames.h"
+#include "GPRfiles/GPRFileNames.h"
 
 //*******************************************************************
 //
@@ -197,7 +208,7 @@ TF1 *PromptPhotonYield(const Char_t *name, Double_t upperlim, Double_t lowerlim,
   if (lowerlim <= 0.) lowerlim = 0.001;
   TF1 *fHagedorn = new TF1(name, PromptPhoton_Func, lowerlim, upperlim, 5);
   fHagedorn->SetNpx(10000);
-  fHagedorn->FixParameter(5,s); 
+  fHagedorn->FixParameter(4,s);
   fHagedorn->SetParameters(a, b, c, n, s); 
   fHagedorn->SetParNames("a", "b", "c", "n", "s");
   return fHagedorn;
@@ -295,9 +306,8 @@ void Read_GPR_etapi_2060(){
   std::string trashline;
   std::ifstream infile;
   infile.open(GPR_etapi_AuAu_2060);
-  getline(infile,trashline); 
-  cout << trashline << endl;
-  getline(infile,trashline); 
+  getline(infile,trashline);
+  getline(infile,trashline);
   for(int i = 0; i < GPR_etapi_n; i++){
     infile >> GPR_etapi_pt_2060[i] >> GPR_etapi_2060[i] >> GPR_etapi_error_2060[i];
   }
@@ -367,7 +377,7 @@ TGraphErrors* Omega2Pi(const char* file){
     infile >> x_gpr[i] >> y_gpr[i] >> e_gpr[i];
     cout << x_gpr[i] << "  " << y_gpr[i] << "  " << e_gpr[i] << endl; 
    }
-  TGraphErrors* gpr = new TGraphErrors(1000, x_gpr, y_gpr, 0, e_gpr);
+  TGraphErrors* gpr = new TGraphErrors(nPred, x_gpr, y_gpr, 0, e_gpr);
   return gpr;
 
 }
@@ -380,9 +390,9 @@ TGraphErrors* Eta2Pi(const char* file){
 
   for(int i = 0; i < nPred; i++){
     infile >> x_gpr[i] >> y_gpr[i] >> e_gpr[i];
-    cout << x_gpr[i] << "  " << y_gpr[i] << "  " << e_gpr[i] << endl; 
+    cout << x_gpr[i] << "  " << y_gpr[i] << "  " << e_gpr[i] << endl;
    }
-  TGraphErrors* gpr = new TGraphErrors(1000, x_gpr, y_gpr, 0, e_gpr);
+  TGraphErrors* gpr = new TGraphErrors(nPred, x_gpr, y_gpr, 0, e_gpr);   // was 1000, reading past array end
   return gpr;
 
 }
@@ -502,8 +512,8 @@ TF1 *SPSrapidity(const Char_t *name, Double_t mass, Double_t ymin=-999, Double_t
   double RapidityToEta(double rapidity, double pt, double mass){
 
     double eta;
-    float pz = sqrt(mass*mass+pt*pt) * sinh(rapidity);
-    float p = sqrt(pt*pt+pz*pz);
+    double pz = sqrt(mass*mass+pt*pt) * sinh(rapidity);     // pz = mt sinh(y)
+    double p = sqrt(pt*pt+pz*pz);
     eta = log((p+pz)/(p-pz))/2;
     return eta;
   }
@@ -592,7 +602,7 @@ double Flat_Func(double *x, double *p)
 
 TF1 *Flat(const Char_t *name, Double_t min=0, Double_t max = 2*3.1415926) {
 
-  double cc[0];
+  double cc[1];                                   // was cc[0], writing past array end
   cc[0]=1.;
   TF1 *fFlat = new TF1(name, Flat_Func, min, max, 1);
   fFlat->SetParameters(cc);

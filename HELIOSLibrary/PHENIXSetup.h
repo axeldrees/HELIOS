@@ -3,8 +3,15 @@
 // Collection of constants defining PHENIX Setup 
 // used in Class PHENIX 
 //
+// FIELD    selects magnetic field configuration, only ++ (FIELD 0) is implemented
+// RHICrun  selects run specific settings: 4 (run 4, ppg086 tracking, no VTX) or 14 (Au+Au run 14
+//          dead areas, VTX material for runs > 10), other values give zero tracking resolution
+//
+// units: lengths in m (VTX_R in cm), angles in rad, bend constants k in rad GeV
+//
 // Axel Drees 9/14/2021
-//  
+// 12/20/2026 code review: comments on units corrected (position resolution constants are in m)
+//
 #ifndef PHENIXSetup_h
 #define PHENIXSetup_h
 
@@ -19,7 +26,7 @@ const int arm_east = 2;
 
 // central arm acceptance 
 // physical phi and eta acceptance of arms
-const double P_eta = 0.35;     // rapidity range
+const double P_eta = 0.35;     // pseudorapidity range |eta| < 0.35
 const double P_theta_min = 2*atan(exp(-P_eta));
 const double P_theta_max = 2*atan(exp(P_eta));
 const double P_phi_west_max =  11./16.*pi;
@@ -104,19 +111,19 @@ const double P_fdPhi[8] = {1./17.21,1./17.21,1./17.21,1./17.21,
     
 #endif // Field == 0    
 
-// EMCal PbSc resolution
-const double sigma_E_PbSc_c1 = 0.081;     // %
-const double sigma_E_PbSc_c2 = 0.021;     // %
-const double sigma_x_PbSc_c1 = 0.0059;    // mm
-const double sigma_x_PbSc_c2 = 0.0016;    // mm
-const double sigma_x_PbSc_d  = 0.8*0.021;  // mm
+// EMCal PbSc resolution    sigma_E/E = c1/sqrt(E) (+) c2,  sigma_x = c1/sqrt(E) (+) c2 (+) d sin(theta)
+const double sigma_E_PbSc_c1 = 0.081;     // 8.1%  GeV^1/2
+const double sigma_E_PbSc_c2 = 0.021;     // 2.1%
+const double sigma_x_PbSc_c1 = 0.0059;    // m (5.9 mm GeV^1/2)
+const double sigma_x_PbSc_c2 = 0.0016;    // m (1.6 mm)
+const double sigma_x_PbSc_d  = 0.8*0.021; // m (0.8 x 21 mm, impact angle term)
 
-// EMCal PbSc resolution
-const double sigma_E_PbGl_c1 = 0.059;     // %
-const double sigma_E_PbGl_c2 = 0.008;     // %
-const double sigma_x_PbGl_c1 = 0.0084;    // mm
-const double sigma_x_PbGl_c2 = 0.0002;    // mm
-const double sigma_x_PbGl_d  = 0.0;       // mm
+// EMCal PbGl resolution
+const double sigma_E_PbGl_c1 = 0.059;     // 5.9%  GeV^1/2
+const double sigma_E_PbGl_c2 = 0.008;     // 0.8%
+const double sigma_x_PbGl_c1 = 0.0084;    // m (8.4 mm GeV^1/2)
+const double sigma_x_PbGl_c2 = 0.0002;    // m (0.2 mm)
+const double sigma_x_PbGl_d  = 0.0;       // m
 
 //
 // live detector areas
@@ -130,9 +137,9 @@ const double sigma_x_PbGl_d  = 0.0;       // mm
 #endif
 
 // detector material used for Bremsstrahlung and conversions
-#if RHICrun > 10 
-    const double VTX_X0[4] = {0.013,0.013,0.052,0.052}; 
-    const double VTX_R[4]  = {2.5,5.,10.,20.}; 
+#if RHICrun > 10
+    const double VTX_X0[4] = {0.013,0.013,0.052,0.052};    // x/X0 of VTX layers
+    const double VTX_R[4]  = {2.5,5.,10.,20.};             // radius of VTX layers in cm
 #else 
     const double VTX_X0[4] = {0.,0.,0.,0.};
     const double VTX_R[4] = {0.,0.,0.,0.};

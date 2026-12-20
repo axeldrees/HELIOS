@@ -30,17 +30,25 @@
 //
 // BreitWigner:      Breit-Wigner parameterisation of resonances.
 //
-// GounarisSakurai:  Generalized Breit-Wigner function, commonly used for all 2 body decays 
-//                   with finite width. 
+// GounarisSakurai:  Generalized Breit-Wigner function, commonly used for all 2 body decays
+//                   with finite width. Uses mass dependent width
+//                   Gamma(m) = Gamma0 m0/m ((m^2/4-ml^2)/(m0^2/4-ml^2))^3/2 and pion phase space
+//                   factor (1-4 m_pi^2/m^2)^3/2, i.e. TF1 ranges must start above 2 m_pi.
 //
-// EMTFormFactor:    Lepton G parameterization of Electro Magnetic Tranition Form Factor in 
-//                   Dalitz decays.
+// EMTFormFactor:    Lepton G parameterization of Electro Magnetic Tranition Form Factor in
+//                   Dalitz decays |F|^2 = (1-b m^2)^-2, b = 1/Lambda^2 in GeV^-2 (see PDG.h).
+//
+// rho0 line shape:  GounarisSakurai x (m T)^3/2 exp(-m/T), T = T_rho0_ll (NA60)
+//
+// all distributions are used as shapes only, normalization is arbitrary
 //
 // Axel Drees 8/30/2021
-// expanded   9/9/2021    
+// expanded   9/9/2021
 // muon decays added 3/18/2022
 // bug fix 3/2 -> 1.5 8/1/2025
-//  
+// 12/20/2026 code review: 3/2 -> 1.5 applied to f_rho0ee and f_rho0mm (integer division gave exponent 1),
+//            mass dependent width in GounarisSakurai used ml instead of ml^2 in denominator
+//
 #ifndef Aux_h
 #define Aux_h
 
@@ -72,7 +80,7 @@ double GounarisSakurai(const double mll, const double mp, const double Gp, const
   Double_t eps = pow(ml/mll,2.);
   Double_t delta = pow(pi0Mass/mll,2.);
 
-  Double_t Gamma = Gp*mp/mll * pow((mll*mll/4.-ml*ml)/(mp*mp/4.-ml),1.5); 
+  Double_t Gamma = Gp*mp/mll * pow((mll*mll/4.-ml*ml)/(mp*mp/4.-ml*ml),1.5);   // mass dependent width
 
   value = sqrt(1.-4.*eps)*(1.+2.*eps)*pow((1.-4.*delta),1.5);
   value = value / (pow((mp*mp-mll*mll),2.) + mp*mp*Gamma*Gamma);
@@ -165,16 +173,16 @@ double f_rho0ee(Double_t *x, Double_t *p) {
   Double_t mll=x[0];
 //  std::cout << " ----------- " << x[0] << " " << p[0] << " " << p[1] << " " << p[2] << std::endl;
 //  Double_t y = BreitWigner(x[0],omegaMass,omegaWidth,eMass);
-  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,eMass) 
-               * pow(mll*T_rho0_ll,3/2) * exp(-mll/T_rho0_ll);
+  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,eMass)
+               * pow(mll*T_rho0_ll,1.5) * exp(-mll/T_rho0_ll);
   return y; 
 }
 double f_rho0mm(Double_t *x, Double_t *p) {
   Double_t mll=x[0];
 //  std::cout << " ----------- " << x[0] << " " << p[0] << " " << p[1] << " " << p[2] << std::endl;
 //  Double_t y = BreitWigner(x[0],omegaMass,omegaWidth,eMass);
-  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,muMass) 
-               * pow(mll*T_rho0_ll,3/2) * exp(-mll/T_rho0_ll);
+  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,muMass)
+               * pow(mll*T_rho0_ll,1.5) * exp(-mll/T_rho0_ll);
   return y; 
 }
 double f_phiee(Double_t *x, Double_t *p) {

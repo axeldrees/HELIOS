@@ -5,8 +5,12 @@
 //
 // see PHENIXDetector.h for overview and below for more specific details
 //  
-// Axel Drees 
+// Axel Drees
 // most recent update 23/05/2025
+// 12/20/2026 code review: phi wrapping into -pi..pi (mirrored phi instead of shifting by 2pi),
+//            SmearPt flips charge if reconstructed alpha changes sign, ElectronMomentum uses PbGl
+//            resolution for sectors 7,8 and correct momentum resolution terms, legacy EMCalPhi used
+//            swapped x,y coordinates relative to sector edges, comments on units
 //
 //
 ///////////////////////////////////////////////////////////////////////////////////
@@ -152,7 +156,7 @@ Bool_t PHENIXDetector::InEMCalAcceptance(Int_t ID, TLorentzVector VT, TVector3 v
   r[3] = P_R_EMCal;
   z[2] = P_R_EMCal/tan(P_theta_min);
   z[3] = P_R_EMCal/tan(P_theta_max);
-  r[0] = vtx2.Perp()/100;                               // convert origin r,z to centimeters
+  r[0] = vtx2.Perp()/100;                               // convert origin r,z from cm to meter
   z[0] = vtx2.Z()/100;
   scale = 6.5/sqrt(pow(VT.Perp(),2)+pow(VT.Pz(),2));    // convert momentum vector to 6.5 units length  
   r[1]  = r[0]+VT.Perp()*scale;                         // point on trajectory behind EMCal
@@ -235,8 +239,8 @@ Bool_t PHENIXDetector::InEMCalAcceptance(Int_t ID, TLorentzVector VT, TVector3 v
     Dphi   = q_charge *kbf/VT.Pt(); 
     Dalpha = q_charge* P_delta*kbf/VT.Pt(); 
     phi = VT.Phi() + (1-P_delta)* Dphi;                      // get phi angle with respect to origin of track
-    if (phi>pi)    phi = - (phi - 2.*pi);
-    if (phi<-pi)   phi =  (phi + 2.*pi);
+    if (phi>pi)    phi = phi - 2.*pi;                        // keep phi in -pi..pi
+    if (phi<-pi)   phi = phi + 2.*pi;
  
     x[0]  = vtx2.X()/100.+cos(phi)*rDC;         // calculate x,y coordinates at DC 
     y[0]  = vtx2.Y()/100.+sin(phi)*rDC; 
@@ -597,10 +601,11 @@ Bool_t PHENIXDetector::EMCalLive(Int_t sector){
 //
 //  PHENIX EMCal non linearity parameterization
 //
-//         E* = E (1 - c1*(1- exp(-c2/E)))
+//         E* = c0 E / (1 + c1 exp(-c2 E))
 //
 //  input  Double_t E     true energy
-//         Double_t c1    constant 1       
+//         Double_t c0    overall scale
+//         Double_t c1    constant 1
 //         Double_t c2    constant 2
 //
 //  returns nuon liner energy response
@@ -617,14 +622,16 @@ Double_t PHENIXDetector::NonLinearEnergy(Double_t energy, Double_t c0, Double_t 
 //  PHENIX VTX conversion probability 
 //         
 //
-//  input  TRandom3       random generator
+//  input  TVector3 vtx2   must be preset to a vector along the photon direction (e.g. photon.Vect()),
+//                        if a conversion occurs its transverse length is set to the VTX layer radius
+//                        in cm, direction is kept (a zero vector stays zero!)
 //
-//         VTX layer 1&2  X/X0 ~1.3% each        
-//         VTX layer 1&2  X/X0 ~5.2% each        
+//         VTX layer 1&2  X/X0 ~1.3% each
+//         VTX layer 3&4  X/X0 ~5.2% each
 //
-// use approximation 7/9 X/X0 as conversion probability 
+// use approximation 7/9 X/X0 as conversion probability
 //
-//  returns layer of conversion 
+//  returns true if photon converted, the layer is given by vtx2.Perp()
 //
 //  Axel Drees 11/1/2018
 //
@@ -779,8 +786,8 @@ Int_t PHENIXDetector::EMCalSector(Double_t phi){
 // input   Double_t             - phi angle at EMCal
 //         Double_t             - theta (eqivalent to eta angle at mid rapidity)          
 //
-// return  Double_t             - y is coordinate in phi direction in cm from center
-//         Double_t             - z is coordinate in eta direction in cm from center
+// return  Double_t             - y is coordinate in phi direction in m from center
+//         Double_t             - z is coordinate in eta direction in m from center
 //
 //
 // based on numbers from mEmcGeometryModule.C 
@@ -790,7 +797,7 @@ Int_t PHENIXDetector::EMCalSector(Double_t phi){
 Int_t PHENIXDetector::EMCalSectorCoordinates(Double_t phi, Double_t theta, Double_t& y, Double_t& z){
 
   sector=0;
-  Double_t L = P_R_EMCal; // distance from origin in cm
+  Double_t L = P_R_EMCal; // distance from origin in m
 
   for(int i=0;i<8;i++){
     if ( phi >= (P_centerPhi[i]-P_dPhi[i])*pi && 
@@ -835,8 +842,12 @@ Int_t PHENIXDetector::EMCalSectorCoordinates(Double_t phi, Double_t theta, Doubl
 
     a = randy.Gaus(alpha,sigma_alpha);
 
-//    std::cout << " reco alpha " << a << std::endl; 
+//    std::cout << " reco alpha " << a << std::endl;
 
+    if (a<0) {                                // alpha changed sign: reconstructed with opposite charge
+      q = -q;
+      a = -a;
+    }
     return P_delta*P_kDC/a;
  }
    
@@ -964,12 +975,12 @@ Double_t PHENIXDetector::ElectronMomentum(Double_t E, Double_t p)
 {
   Double_t value;
   float we,wp;
-  if (sector>0 && sector<7){
+  if (sector>0 && sector<7){                                   // PbSc
     we = 1./(sigma_E_PbSc_c1*sigma_E_PbSc_c1/E+sigma_E_PbSc_c2*sigma_E_PbSc_c2);
-  } else {
-    we = 1./(sigma_E_PbSc_c1*sigma_E_PbSc_c1/E+sigma_E_PbSc_c2*sigma_E_PbSc_c2);
+  } else {                                                     // PbGl (was PbSc)
+    we = 1./(sigma_E_PbGl_c1*sigma_E_PbGl_c1/E+sigma_E_PbGl_c2*sigma_E_PbGl_c2);
   }
-  wp = 1/(sigma_p_c1*sigma_p_c1*p*p + sigma_p_c2*sigma_p_c2);
+  wp = 1/(sigma_p_c1*sigma_p_c1 + sigma_p_c2*sigma_p_c2*p*p);  // c1 multiple scattering (const), c2 detector (~p)
 
   value = (we*E+wp*p)/(we+wp);
   return value;
@@ -1150,11 +1161,11 @@ Double_t PHENIXDetector::EMCalPhi(TLorentzVector VT, Double_t q){
     phi=VT.Phi();
   } else {
     phi=0;
-    phiDC = DCPhi(VT,q); 
-    x[0]  = sin(phiDC)*P_R_DC;
-    y[0]  = cos(phiDC)*P_R_DC;
-    x[1]  = x[0]+sin(phiDC-alpha_EMCal)*1.5*P_R_DC;
-    y[1]  = y[0]+cos(phiDC-alpha_EMCal)*1.5*P_R_DC;
+    phiDC = DCPhi(VT,q);                        // x = cos(phi), y = sin(phi) as for the sector edges
+    x[0]  = cos(phiDC)*P_R_DC;                  // (was x = sin, y = cos, which never intersected a sector)
+    y[0]  = sin(phiDC)*P_R_DC;
+    x[1]  = x[0]+cos(phiDC+alpha_EMCal)*1.5*P_R_DC;   // track continues to bend in same direction
+    y[1]  = y[0]+sin(phiDC+alpha_EMCal)*1.5*P_R_DC;
 
     while (!test) {
    
@@ -1183,8 +1194,8 @@ Double_t PHENIXDetector::DCPhi(TLorentzVector VT, Double_t q){
     phi = VT.Phi();
   } else {
     phi = VT.Phi() + q* P_kDC_phi/VT.Pt();
-    if (phi>pi)    phi =  - (phi - 2.*pi);
-    if (phi<-pi)   phi = - (phi + 2.*pi);
+    if (phi>pi)    phi = phi - 2.*pi;                        // keep phi in -pi..pi
+    if (phi<-pi)   phi = phi + 2.*pi;
   }
   return phi;
 
@@ -1196,8 +1207,8 @@ Double_t PHENIXDetector::RICHPhi(TLorentzVector VT, Double_t q){
     phi = VT.Phi();
   } else {
     phi = VT.Phi() + q* P_kRICH_phi/VT.Pt();
-    if (phi>pi)  phi = - (phi - 2.*pi);
-    if (phi<-pi) phi = - (phi + 2.*pi);
+    if (phi>pi)  phi = phi - 2.*pi;                          // keep phi in -pi..pi
+    if (phi<-pi) phi = phi + 2.*pi;
   }
   return phi;
 

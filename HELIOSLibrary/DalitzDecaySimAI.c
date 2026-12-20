@@ -1,4 +1,4 @@
-DalitzDecaySimAI.C
+// DalitzDecaySimAI.C - standalone test of pi0 Dalitz decay kinematics with TGenPhaseSpace, not part of HELIOS library
 
 #include <TGenPhaseSpace.h>
 #include <TLorentzVector.h>

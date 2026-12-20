@@ -4,8 +4,12 @@
 //  defines string with full pathlength to local directory of HELIOS package
 //  used for some data files
 //  
-// this string need to be updated for installation on new computer 
+// this string need to be updated for installation on new computer
 //  e.g.  C:/root_v6.22.06/macros/HELIOS/
+// the same path is used for the data files in GPRfiles/GPRFileNames.h, update it there as well
+//
+// include order: PDG.h (constants), InteractionWithMaterial.h, KinematicDistributions.h,
+//                Particle.C (includes Decay.C), PHENIXSetup.h, PHENIXDetector.C
 //
 //  Axel Drees 11/15/2021
 //
