@@ -11,6 +11,7 @@
 // 12/20/2026 code review: mu- mass (was electron mass) and charge (was +1) fixed,
 //            Delta->Ng and Lambda->ppi- used wrong daughter list (massless daughters),
 //            decay length uses p instead of pt, DecayMultiBranch weight uses number of selected branches
+//            default arguments of GenerateP only in Particle.h (repeating them is an error for ACLiC)
 
 #include "Particle.h"
 
@@ -285,7 +286,7 @@
 // Axel Drees    10/18/2018 
 // updates       8/28/2020
 //
-void Particle::GenerateP(Double_t pt_low, Double_t pt_high, Bool_t rap=true) {
+void Particle::GenerateP(Double_t pt_low, Double_t pt_high, Bool_t rap) {   // defaults in header
    Double_t pt,phi,rapidity,eta; 
    pt        = randy.Uniform(pt_low,pt_high);
    phi       = randy.Uniform(0.,2*pi);
@@ -313,7 +314,7 @@ void Particle::GenerateP(Double_t pt_low, Double_t pt_high, Bool_t rap=true) {
 //
 // Axel Drees    2/11/2026 
 //
-void Particle::GenerateP(Double_t pt_low, Double_t pt_high, Double_t y_low, Double_t y_high, Bool_t rap=true) {
+void Particle::GenerateP(Double_t pt_low, Double_t pt_high, Double_t y_low, Double_t y_high, Bool_t rap) {   // defaults in header
    Double_t pt,phi,rapidity,eta; 
    pt        = randy.Uniform(pt_low,pt_high);
    phi       = randy.Uniform(0.,2*pi);
@@ -341,7 +342,7 @@ void Particle::GenerateP(Double_t pt_low, Double_t pt_high, Double_t y_low, Doub
 //
 // Axel Drees    11/17/2022 
 //
-void Particle::GenerateP(Double_t pt_low, Double_t pt_high, TF1*RapiditySpectrum, Bool_t rap=true) {
+void Particle::GenerateP(Double_t pt_low, Double_t pt_high, TF1*RapiditySpectrum, Bool_t rap) {   // defaults in header
    Double_t pt,phi,rapidity,eta; 
    pt        = randy.Uniform(pt_low,pt_high);
    phi       = randy.Uniform(0.,2*pi);
@@ -367,7 +368,7 @@ void Particle::GenerateP(Double_t pt_low, Double_t pt_high, TF1*RapiditySpectrum
 // Axel Drees    10/21/2018
 // updated       8/28/2021
 //
-void Particle::GenerateP(TF1* PtSpectrum, TF1* PhiSpectrum, TF1* RapiditySpectrum, Bool_t rap=true) {
+void Particle::GenerateP(TF1* PtSpectrum, TF1* PhiSpectrum, TF1* RapiditySpectrum, Bool_t rap) {   // defaults in header
    Double_t pt,phi,rapidity,eta;
 
    pt        = PtSpectrum->GetRandom(); 
@@ -391,7 +392,7 @@ void Particle::GenerateP(TF1* PtSpectrum, TF1* PhiSpectrum, TF1* RapiditySpectru
 // Axel Drees    10/18/2018
 // updated       8/28/2021
 //
-void Particle::GenerateP(TF1* PtSpectrum, Bool_t rap=true) {
+void Particle::GenerateP(TF1* PtSpectrum, Bool_t rap) {   // defaults in header
    Double_t pt,phi,rapidity,eta;
    
    pt        = PtSpectrum->GetRandom(); 

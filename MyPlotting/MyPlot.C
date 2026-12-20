@@ -11,7 +11,7 @@
 MyPlot::MyPlot(){ }               // default constructor
 MyPlot::~MyPlot(void){}
 
-TCanvas *MyPlot::Canvas(const Char_t *name, Int_t px2=720, Int_t py2 =920, Int_t px1=10,Int_t py1=10, Int_t logy=0, Int_t logx=0 ){
+TCanvas *MyPlot::Canvas(const Char_t *name, Int_t px2, Int_t py2, Int_t px1,Int_t py1, Int_t logy, Int_t logx){   // defaults in header
 //
 // prepare canvas with default options
     TCanvas *cCanvas = new TCanvas(name,"",px1,py1,px2,py2); // set plot size and aspect ratio
@@ -25,7 +25,7 @@ TCanvas *MyPlot::Canvas(const Char_t *name, Int_t px2=720, Int_t py2 =920, Int_t
     return cCanvas;
 }
 
-TH1D *MyPlot::Frame( const Char_t *name, const Char_t *xaxis, const Char_t *yaxis, Double_t xmin=0., Double_t xmax=10., Double_t ymin=0., Double_t ymax=10., Int_t center=0){
+TH1D *MyPlot::Frame( const Char_t *name, const Char_t *xaxis, const Char_t *yaxis, Double_t xmin, Double_t xmax, Double_t ymin, Double_t ymax, Int_t center){   // defaults in header
 //
  // setup empty histogram as frame
     TH1D *hFrame1D = new TH1D(name,"", 100, xmin, xmax);      // define x axis of plot
@@ -54,7 +54,7 @@ TH1D *MyPlot::Frame( const Char_t *name, const Char_t *xaxis, const Char_t *yaxi
 }
 //
 
-TLegend *MyPlot::Legend(const Char_t *name, Double_t x1=0.6, Double_t y1=0.79,Double_t x2=0.8,Double_t y2=0.94,Double_t size=1.){
+TLegend *MyPlot::Legend(const Char_t *name, Double_t x1, Double_t y1,Double_t x2,Double_t y2,Double_t size){   // defaults in header
 //
 // prepare legend
 //
@@ -67,7 +67,7 @@ TLegend *MyPlot::Legend(const Char_t *name, Double_t x1=0.6, Double_t y1=0.79,Do
   return lLegend;
 }
 
-void MyPlot::StyleMe(TH1D *tE, int marker = 20, int color = 1, double msize = 1.2, int lstyle = 1, float lwidth = 2){
+void MyPlot::StyleMe(TH1D *tE, int marker, int color, double msize, int lstyle, float lwidth){   // defaults in header
 
     tE->SetMarkerStyle(marker);
     tE->SetMarkerColor(color);
@@ -77,7 +77,7 @@ void MyPlot::StyleMe(TH1D *tE, int marker = 20, int color = 1, double msize = 1.
     tE->SetLineColor(color);
 }
 
-void MyPlot::StyleMe(TF1 *tE, int marker = 20, int color = 1, double msize = 1.2, int lstyle = 1, float lwidth = 2){
+void MyPlot::StyleMe(TF1 *tE, int marker, int color, double msize, int lstyle, float lwidth){   // defaults in header
 
     tE->SetMarkerStyle(marker);
     tE->SetMarkerColor(color);
@@ -86,7 +86,7 @@ void MyPlot::StyleMe(TF1 *tE, int marker = 20, int color = 1, double msize = 1.2
     tE->SetLineWidth(lwidth);
     tE->SetLineColor(color);
 }
-void MyPlot::StyleMe(TGraph *tE, int marker = 20, int color = 1, double msize = 1.2, int lstyle = 1, float lwidth = 2){
+void MyPlot::StyleMe(TGraph *tE, int marker, int color, double msize, int lstyle, float lwidth){   // defaults in header
 
     tE->SetMarkerStyle(marker);
     tE->SetMarkerColor(color);
@@ -96,7 +96,7 @@ void MyPlot::StyleMe(TGraph *tE, int marker = 20, int color = 1, double msize = 
     tE->SetLineColor(color);
 }
 
-void MyPlot::StyleMe(TGraphErrors *tE, int marker = 20, int color = 1, double msize = 1.2, int lstyle = 1, float lwidth = 2){
+void MyPlot::StyleMe(TGraphErrors *tE, int marker, int color, double msize, int lstyle, float lwidth){   // defaults in header
 
 	tE->SetMarkerStyle(marker);
 	tE->SetMarkerColor(color);

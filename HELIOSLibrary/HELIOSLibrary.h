@@ -12,12 +12,31 @@
 //                Particle.C (includes Decay.C), PHENIXSetup.h, PHENIXDetector.C
 //
 //  Axel Drees 11/15/2021
+//  12/20/2026 ROOT includes added so that macros can be compiled with ACLiC (.x macro.C+)
 //
 
 #ifndef HELIOSLibrary_h
 #define HELIOSLibrary_h
 
 #include <string>
+// includes needed to compile with ACLiC (.x macro.C+), not needed by the interpreter
+// compiling on Windows needs the Visual Studio environment: start ROOT from the
+// "x64 Native Tools Command Prompt for VS 2022", otherwise ACLiC crashes
+#include <iso646.h>                  // or, and, not keywords with the Microsoft compiler
+#include <iostream>
+#include <fstream>
+#include <TROOT.h>
+#include <TMath.h>
+#include <TString.h>
+#include <TRandom3.h>
+#include <TVector3.h>
+#include <TLorentzVector.h>
+#include <TF1.h>
+#include <TH1.h>
+#include <TH2.h>
+#include <TGraph.h>
+#include <TGraphErrors.h>
+using namespace std;
 #include "C:/root_v6.32.04/macros/HELIOS/HELIOSLibrary/PDG.h"
 #include "C:/root_v6.32.04/macros/HELIOS/HELIOSLibrary/InteractionWithMaterial.h"
 #include "C:/root_v6.32.04/macros/HELIOS/HELIOSLibrary/KinematicDistributions.h"                       

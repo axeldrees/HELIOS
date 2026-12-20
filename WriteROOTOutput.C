@@ -11,6 +11,8 @@
 
 #include <TRandom3.h>
 #include <TFile.h>
+#include <TTree.h>
+#include <TBranch.h>
 #include <TH1.h>
 #include <TF1.h>
 #include <TLorentzVector.h>
@@ -20,6 +22,10 @@ using namespace std;
 
 #include "HELIOSLibrary/HELIOSLibrary.h"
 #include "HELIOSLibrary/WriteEvent.C"
+#ifdef __ROOTCLING__                                  // dictionary for WriteEvent classes when compiled (.x macro.C+)
+#pragma link C++ class WriteTrack+;
+#pragma link C++ class WriteEvent+;
+#endif
 PHENIXDetector MyPHENIX;
 
 void setTrack(WriteTrack& newTrack, int isFinal, int num, int id, int ist, float px, float py, float pz, float en, float mass, float xpos, float ypos, float zpos, int br, int parent_index, float weight);

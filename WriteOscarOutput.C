@@ -19,6 +19,10 @@ using namespace std;
 
 #include "HELIOSLibrary/HELIOSLibrary.h"
 #include "HELIOSLibrary/WriteEvent.C"
+#ifdef __ROOTCLING__                                  // dictionary for WriteEvent classes when compiled (.x macro.C+)
+#pragma link C++ class WriteTrack+;
+#pragma link C++ class WriteEvent+;
+#endif
 
 PHENIXDetector MyPHENIX;
 

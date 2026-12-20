@@ -18,6 +18,13 @@ the example code can be executed at the ROOT prompt in ROOT 6, e.g.
 
    root [0] .x TestDecay.C
 
+or compiled with ACLiC, which is about 1.7x faster (TestDecay.C 66 s instead of 111 s):
+
+   root [0] .x TestDecay.C+O
+
+On Windows ROOT must be started from the "x64 Native Tools Command Prompt for VS 2022"
+(or after running vcvars64.bat), otherwise ACLiC cannot find the compiler and ROOT crashes.
+
 Source code: https://github.com/axeldrees/HELIOS (history before 4/2026 in HELIOS-OLD)
 
 content of /HELIOSLibrary/
@@ -115,6 +122,9 @@ Review 12/20/2026 - corrections to the library (details in header files):
   (~3 us each), mass TF1 cached per decay branch; decays are 5-9x faster, TestDecay.C runs in
   1.8 min instead of 7.3 min. HELIOSSetSeed(seed) makes runs reproducible (default: new seed each run)
 - TestDecay.C used undefined branch names "pi0->Dalitz", "eta->Dalitz", "etap->Dalitz" (now ->gee)
+- all macros compile with ACLiC: ROOT includes added to HELIOSLibrary.h and MyPlot.h, <iso646.h> for
+  or/and, default arguments only in headers (Particle::GenerateP, MyPlot), dictionary pragmas for
+  WriteEvent classes in WriteOscarOutput.C and WriteROOTOutput.C
 
 the example codes heavily use the MyPlot class for displaying graphs, this class is not needed
 to run HELIOS fast simulations. Code is located in /MyPlotting/
@@ -171,6 +181,7 @@ Description of HELIOS package from header files
 //                Particle.C (includes Decay.C), PHENIXSetup.h, PHENIXDetector.C
 //
 //  Axel Drees 11/15/2021
+//  12/20/2026 ROOT includes added so that macros can be compiled with ACLiC (.x macro.C+)
 //
 ////// PDG.h ///////////////////////////////////////////////////////////////////////////////////////////////
 //

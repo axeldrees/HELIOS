@@ -3,12 +3,27 @@
 //
 // Axel Drees 1/1/2015
 //            9/17/2021 converted to class structure
+//            12/20/2026 ROOT includes added, default values only here (not repeated in MyPlot.C)
+//                       so that macros can be compiled with ACLiC
 //
 // header files contains all definitions and default values for papameters
 // 
 //
 #ifndef MyPlot_h
 #define MyPlot_h
+
+// includes needed to compile with ACLiC (.x macro.C+), not needed by the interpreter
+#include <TROOT.h>
+#include <TStyle.h>
+#include <TCanvas.h>
+#include <TFrame.h>
+#include <TLegend.h>
+#include <TH1.h>
+#include <TF1.h>
+#include <TGraph.h>
+#include <TGraphErrors.h>
+#include <TLatex.h>
+#include <TLine.h>
 
 class MyPlot {
 
