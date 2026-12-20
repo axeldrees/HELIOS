@@ -11,6 +11,9 @@
 //            Dalitz decay angular distribution in helicity frame, rho0 mass range starts at 2 m_pi
 //            shared random generator HELIOSRandom() (was a new TRandom3(0) in every call, ~3 us each),
 //            mass distribution TF1 cached in MassFunction instead of gROOT->FindObject per decay
+//            daughter masses from DaughterMass[] (nominal); they were taken from the previous decay's
+//            boosted 4 vectors, so rounding errors accumulated over millions of decays and m_e could
+//            collapse to ~0
 //
 //
 //
@@ -51,25 +54,25 @@ void Decay::GenerateDecay(){
     } else {
       parent = Parent;
     }
-    daughter1.SetPtEtaPhiM(0.,0.,0.,Daughter[0].M());
-    daughter2.SetPtEtaPhiM(0.,0.,0.,Daughter[1].M());
+    daughter1.SetPtEtaPhiM(0.,0.,0.,DaughterMass[0]);
+    daughter2.SetPtEtaPhiM(0.,0.,0.,DaughterMass[1]);
     TwoBodyDecay(parent,daughter1,daughter2);
     Daughter[0] = daughter1;
     Daughter[1] = daughter2;
   } else if (DecayType == "Dalitz" ){
     parent = Parent;
-    daughter1.SetPtEtaPhiM(0.,0.,0.,Daughter[0].M());
-    daughter2.SetPtEtaPhiM(0.,0.,0.,Daughter[1].M());
-    daughter3.SetPtEtaPhiM(0.,0.,0.,Daughter[2].M());
+    daughter1.SetPtEtaPhiM(0.,0.,0.,DaughterMass[0]);
+    daughter2.SetPtEtaPhiM(0.,0.,0.,DaughterMass[1]);
+    daughter3.SetPtEtaPhiM(0.,0.,0.,DaughterMass[2]);
     DalitzDecay(parent,daughter1,daughter2,daughter3);
     Daughter[0] = daughter1;
     Daughter[1] = daughter2;
     Daughter[2] = daughter3;
   } else if (DecayType == "ThreeBody" ){
     parent = Parent;
-    daughter1.SetPtEtaPhiM(0.,0.,0.,Daughter[0].M());
-    daughter2.SetPtEtaPhiM(0.,0.,0.,Daughter[1].M());
-    daughter3.SetPtEtaPhiM(0.,0.,0.,Daughter[2].M());
+    daughter1.SetPtEtaPhiM(0.,0.,0.,DaughterMass[0]);
+    daughter2.SetPtEtaPhiM(0.,0.,0.,DaughterMass[1]);
+    daughter3.SetPtEtaPhiM(0.,0.,0.,DaughterMass[2]);
     ThreeBodyDecay(parent,daughter1,daughter2,daughter3);
     Daughter[0] = daughter1;
     Daughter[1] = daughter2;

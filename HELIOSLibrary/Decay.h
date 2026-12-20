@@ -131,6 +131,7 @@ class Decay {
   void DefineDaughters(TLorentzVector *daughter){            // set daughter 4 vectors
     for (int i=0; i<NumberDecayParticles; i++){
       Daughter[i] = daughter[i];
+      DaughterMass[i] = daughter[i].M();                    // nominal mass, used for every decay
     }
   }                                                         // set parent kinematics
   void SetParent(Double_t pt, Double_t phi, Double_t eta, Double_t m){   // note order: pt, phi, eta, m
@@ -146,6 +147,7 @@ class Decay {
    NumberDecayParticles = D.NumberDecayParticles;
    for (Int_t i=0; i<10;i++){
     Daughter[i] = D.Daughter[i];
+    DaughterMass[i] = D.DaughterMass[i];
    }
    BR = D.BR;
    MassFunction = D.MassFunction;
@@ -167,6 +169,9 @@ class Decay {
    TString DecayName;
    Int_t NumberDecayParticles;
    TLorentzVector Daughter[10];
+   Double_t DaughterMass[10] = {0.};       // nominal daughter masses; until 12/20/2026 each decay took
+                                           // the mass from the previous decay's boosted 4 vector, so
+                                           // rounding errors accumulated and m_e could collapse to ~0
    TLorentzVector Parent;
    Double_t BR;
    TF1 *MassFunction = nullptr;            // pair mass distribution (Dalitz and finite width decays)
