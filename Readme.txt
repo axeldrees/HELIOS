@@ -49,12 +49,11 @@ Experiment specific simulation
                               of the main PHENIX central arm detectors, EMCal and DC/PC1
 
 Output
-- WriteEvent.C, WriteEvent.h  particle lists for ROOT and OSCAR output (not included by default, see
-                              commented line in HELIOSLibrary.h)
+- WriteEvent.C, WriteEvent.h  particle lists for ROOT and OSCAR output (not in HELIOSLibrary.h,
+                              include WriteEvent.C after HELIOSLibrary.h, see WriteOscarOutput.C)
 
 Other files
 - DalitzDecaySimAI.c          standalone test of pi0 Dalitz decay kinematics with TGenPhaseSpace
-- PHENIXSetup - Copy.h        older copy of PHENIXSetup.h, not used
 
 Example codes running HELIOS fast simulation, can be executed at ROOT prompt (needs MyPlot class see below)
 
@@ -80,11 +79,13 @@ Example codes running HELIOS fast simulation, can be executed at ROOT prompt (ne
                               reconstructed. Also simulates systematic change of <ef> with variations of
                               energy scale uncertainty, energy resolution, non linearity of energy scale,
                               and different input pt distributions.
-                              NOTE: needs update, calls VTXConversion() without the vertex argument
+                              usage: .x efFastSim.C(nevt), default nevt = 1e8
 
 - WriteOscarOutput.C          write generated events in OSCAR1999A format
+                              usage: .x WriteOscarOutput.C(nevt,"file.dat"), default 10 events to output.dat
 - WriteROOTOutput.C           write generated events to a ROOT file
-                              NOTE: both need WriteEvent.C, which is not included in HELIOSLibrary.h
+                              usage: .x WriteROOTOutput.C("file.root",nevt), default nevt = 1e8
+                              WriteROOT2Oscar("file.root","oscar.txt",nstart,nend) converts to OSCAR
 
 Units: masses, momenta and energies in GeV, decay lengths and vertex positions in cm,
        PHENIX detector geometry in m, angles in rad
@@ -102,6 +103,14 @@ Review 12/20/2026 - corrections to the library (details in header files):
 - PHENIXDetector: phi wrapping, charge flip in SmearPt, ElectronMomentum resolution terms and PbGl,
   legacy EMCalPhi coordinate swap
 - KinematicDistributions: PromptPhotonYield parameter index, array sizes in Eta2Pi and Flat
+- pi0 Dalitz formfactor slope from PDG, b = 1.82 GeV^-2 (was 5.5)
+- mass dependent width uses hadronic decay threshold (pi pi for rho, K K for phi, constant for omega),
+  pi pi phase space factor only for the rho (was applied to omega and phi), rho mass range from 2 m_pi
+- Dalitz decay: lepton angular distribution in helicity frame (pair direction in parent rest frame),
+  was the pair direction in the lab, which washed out the anisotropy at high pt
+- efFastSim.C, WriteOscarOutput.C, WriteROOTOutput.C run again (VTXConversion argument, WriteEvent.C
+  include, WriteEvent destructors and float weight), number of events is now an argument
+- removed duplicate PHENIXSetup - Copy.h
 
 the example codes heavily use the MyPlot class for displaying graphs, this class is not needed
 to run HELIOS fast simulations. Code is located in /MyPlotting/
@@ -174,6 +183,8 @@ Description of HELIOS package from header files
 //            12/20/2026 code review: pi to full precision, neutron mass in GeV,
 //                       BR eta->gmm and eta->mm corrected (were 10x too large),
 //                       K0s->2pi0 updated to PDG 2024
+//            12/20/2026 pi0 formfactor slope b_pi0_Dalitz 5.5 -> 1.82 GeV^-2 (PDG slope a = 0.0332),
+//                       added charged kaon mass KMass (threshold of mass dependent phi width)
 //
 // content:
 //   constants            pi, alpha
@@ -354,7 +365,8 @@ Description of HELIOS package from header files
 //                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
 //                  (finite width), for all other decays the parent mass is used
 //     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
-//                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon
+//                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon,
+//                  theta in helicity frame (lepton vs pair direction in the parent rest frame)
 //     "ThreeBody"  three body decay, uniform population of Dalitz plot (phase space)
 //
 // Particle class defines each decay branch for non stable particle with Decay constructor and sets 
@@ -389,6 +401,7 @@ Description of HELIOS package from header files
 //  12/20/2026    code review: SetName accepted any name (always true condition), now checks list,
 //                fixed typos in names (jpsi->mm, etap->2pi0eta, omega->pi0mm), added Lambda->ppi-,
 //                initialize loop index in = operator
+//  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
 //
 ////// DecayAuxilliaryFunctions.h ///////////////////////////////////////////////////////////////////////////////////////
 //
@@ -422,10 +435,13 @@ Description of HELIOS package from header files
 //
 // BreitWigner:      Breit-Wigner parameterisation of resonances.
 //
-// GounarisSakurai:  Generalized Breit-Wigner function, commonly used for all 2 body decays
-//                   with finite width. Uses mass dependent width
-//                   Gamma(m) = Gamma0 m0/m ((m^2/4-ml^2)/(m0^2/4-ml^2))^3/2 and pion phase space
-//                   factor (1-4 m_pi^2/m^2)^3/2, i.e. TF1 ranges must start above 2 m_pi.
+// GounarisSakurai:  Generalized (relativistic) Breit-Wigner function, commonly used for all 2 body
+//                   decays with finite width, times lepton phase space sqrt(1-4ml^2/m^2)(1+2ml^2/m^2).
+//                   Mass dependent p-wave width from the dominant hadronic decay into 2 hadrons of mass mh
+//                   Gamma(m) = Gamma0 m0/m ((m^2/4-mh^2)/(m0^2/4-mh^2))^3/2, Gamma = 0 below 2 mh
+//                   rho: mh = m_pi and pi+pi- phase space factor (1-4 m_pi^2/m^2)^3/2
+//                   phi: mh = m_K
+//                   omega: constant width (narrow, dominant decay is 3 body)
 //
 // EMTFormFactor:    Lepton G parameterization of Electro Magnetic Tranition Form Factor in
 //                   Dalitz decays |F|^2 = (1-b m^2)^-2, b = 1/Lambda^2 in GeV^-2 (see PDG.h).
@@ -440,6 +456,9 @@ Description of HELIOS package from header files
 // bug fix 3/2 -> 1.5 8/1/2025
 // 12/20/2026 code review: 3/2 -> 1.5 applied to f_rho0ee and f_rho0mm (integer division gave exponent 1),
 //            mass dependent width in GounarisSakurai used ml instead of ml^2 in denominator
+//            12/20/2026 mass dependent width now uses the hadronic decay threshold (pi for rho, K for phi)
+//            instead of the lepton mass, pipi phase space factor only for rho (was applied to omega
+//            and phi with m_pi0), pi0 formfactor slope from PDG (see PDG.h)
 //
 //// InteractionWithMaterial.h //////////////////////////////////////////////////////////////////////////
 //
@@ -531,4 +550,5 @@ Description of HELIOS package from header files
 //
 //
 // Roli Esha 05/13/2022
+// Axel Drees 12/20/2026 destructors defined, GetWeight returns float (was int), includes added
 //

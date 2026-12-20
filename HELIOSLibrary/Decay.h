@@ -22,7 +22,8 @@
 //                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
 //                  (finite width), for all other decays the parent mass is used
 //     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
-//                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon
+//                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon,
+//                  theta in helicity frame (lepton vs pair direction in the parent rest frame)
 //     "ThreeBody"  three body decay, uniform population of Dalitz plot (phase space)
 //
 // Particle class defines each decay branch for non stable particle with Decay constructor and sets 
@@ -57,6 +58,7 @@
 //  12/20/2026    code review: SetName accepted any name (always true condition), now checks list,
 //                fixed typos in names (jpsi->mm, etap->2pi0eta, omega->pi0mm), added Lambda->ppi-,
 //                initialize loop index in = operator
+//  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
 //
 
 #ifndef Decay_h

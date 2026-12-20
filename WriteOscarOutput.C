@@ -1,5 +1,6 @@
 // Writes out OSCAR text output from HELIOS
 // This example writes out single pi0 events and also includes photon conversions
+// 12/20/2026 Axel Drees: includes WriteEvent.C, number of events and output file are arguments, VTXConversion with vertex argument
 
 #include <iostream>
 #include <fstream>
@@ -17,15 +18,14 @@
 using namespace std;
 
 #include "HELIOSLibrary/HELIOSLibrary.h"
+#include "HELIOSLibrary/WriteEvent.C"
 
 PHENIXDetector MyPHENIX;
 
 void setTrack(WriteTrack& newTrack, int isFinal, int num, int id, int ist, float px, float py, float pz, float en, float mass, float xpos, float ypos, float zpos, int br);
 
-void WriteOscarOutput(){
+void WriteOscarOutput(Int_t nevt = 10, const char* name = "output.dat"){
 
-	char name[60];
-	sprintf(name,"output.dat");
 	ofstream* oscar_file = OpenOutputFile(name);
 
 	TRandom3 MyRandy = TRandom3(0);                // Random Generator
@@ -43,7 +43,6 @@ void WriteOscarOutput(){
 	Double_t pt_min = 0.3;     // used for all simulation
 	Double_t pt_max = 25.;
 
-	Int_t nevt = 10;
 	Int_t nentry = 0;
 
 	for (int i = 0; i < nevt; i++){   									 // event loop
@@ -71,7 +70,8 @@ void WriteOscarOutput(){
 
     	  	VTXconv = false; 
 	  	    if (id == photonID) {                                       // if its a photon 
-	  	        VTXconv = (MyPHENIX.VTXConversion()>0);                 // check if photon will convert 
+	  	        TVector3 vtx2 = temp.Vect();                            // conversion point along photon direction
+	  	        VTXconv = MyPHENIX.VTXConversion(vtx2);                 // check if photon will convert
     	  	
 	    	  	if (VTXconv){                                           
 	    	  	    
@@ -111,6 +111,7 @@ void WriteOscarOutput(){
     	MyEvent.ClearEvent();
     	nentry = 0;
     }
+    oscar_file->close();
 }
 
 

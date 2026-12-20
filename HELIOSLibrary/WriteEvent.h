@@ -34,10 +34,16 @@
 //
 //
 // Roli Esha 05/13/2022
+// Axel Drees 12/20/2026 destructors defined, GetWeight returns float (was int), includes added
 //
 
 #ifndef WriteEvent_h
 #define WriteEvent_h
+
+#include <vector>
+#include <fstream>
+#include <iostream>
+#include <TObject.h>
 
 class WriteTrack : public TObject{
 
@@ -80,7 +86,7 @@ class WriteTrack : public TObject{
 	        weight = -999;
       	};
 
-    	virtual ~WriteTrack();
+    	virtual ~WriteTrack() {};
 
     	int  	 GetFinal() {return isFinal; };
 	int    	 GetNum() { return num; };
@@ -96,7 +102,7 @@ class WriteTrack : public TObject{
 	float    GetZpos() { return zpos; };
 	int      GetBranch() { return br; };
 	int      GetParentIndex() { return ParentIndex; };
-	int      GetWeight() { return weight; };
+	float    GetWeight() { return weight; };
 	    
         void     SetFinal(int sisFinal) { isFinal = sisFinal;};
         void   	 SetNum(int snum)  	{ num = snum; };
@@ -128,7 +134,7 @@ class WriteEvent : public TObject {
 
    	public:	
         WriteEvent(){ stable_particles = 0;}
-   		virtual ~WriteEvent();
+   		virtual ~WriteEvent() {};
 
       	void    SetNStable(int sstable_particles) { stable_particles = sstable_particles; };
       	int     GetNStable() { return stable_particles; }

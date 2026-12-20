@@ -30,10 +30,13 @@
 //
 // BreitWigner:      Breit-Wigner parameterisation of resonances.
 //
-// GounarisSakurai:  Generalized Breit-Wigner function, commonly used for all 2 body decays
-//                   with finite width. Uses mass dependent width
-//                   Gamma(m) = Gamma0 m0/m ((m^2/4-ml^2)/(m0^2/4-ml^2))^3/2 and pion phase space
-//                   factor (1-4 m_pi^2/m^2)^3/2, i.e. TF1 ranges must start above 2 m_pi.
+// GounarisSakurai:  Generalized (relativistic) Breit-Wigner function, commonly used for all 2 body
+//                   decays with finite width, times lepton phase space sqrt(1-4ml^2/m^2)(1+2ml^2/m^2).
+//                   Mass dependent p-wave width from the dominant hadronic decay into 2 hadrons of mass mh
+//                   Gamma(m) = Gamma0 m0/m ((m^2/4-mh^2)/(m0^2/4-mh^2))^3/2, Gamma = 0 below 2 mh
+//                   rho: mh = m_pi and pi+pi- phase space factor (1-4 m_pi^2/m^2)^3/2
+//                   phi: mh = m_K
+//                   omega: constant width (narrow, dominant decay is 3 body)
 //
 // EMTFormFactor:    Lepton G parameterization of Electro Magnetic Tranition Form Factor in
 //                   Dalitz decays |F|^2 = (1-b m^2)^-2, b = 1/Lambda^2 in GeV^-2 (see PDG.h).
@@ -48,6 +51,9 @@
 // bug fix 3/2 -> 1.5 8/1/2025
 // 12/20/2026 code review: 3/2 -> 1.5 applied to f_rho0ee and f_rho0mm (integer division gave exponent 1),
 //            mass dependent width in GounarisSakurai used ml instead of ml^2 in denominator
+//            12/20/2026 mass dependent width now uses the hadronic decay threshold (pi for rho, K for phi)
+//            instead of the lepton mass, pipi phase space factor only for rho (was applied to omega
+//            and phi with m_pi0), pi0 formfactor slope from PDG (see PDG.h)
 //
 #ifndef Aux_h
 #define Aux_h
@@ -74,15 +80,36 @@ double KrollWada(const double mll, const double mp, const double ml, const doubl
   return val;
 }
 // short lived resonances
-double GounarisSakurai(const double mll, const double mp, const double Gp, const double ml)
-{ 
+//
+// mll    = lepton pair mass
+// mp     = resonance pole mass
+// Gp     = total width at the pole
+// ml     = lepton mass
+// mh     = mass of the hadrons in the dominant 2 body decay (pi for rho, K for phi), defines the
+//          p-wave mass dependence of the width Gamma(m) = Gp mp/m (q(m)/q(mp))^3, q = sqrt(m^2/4-mh^2),
+//          Gamma = 0 below 2 mh; mh <= 0 gives a constant width (used for the narrow omega)
+// pipi   = true: multiply by the pi+pi- phase space factor (1-4 m_pi^2/m^2)^3/2 (rho line shape),
+//          returns 0 below 2 m_pi
+double GounarisSakurai(const double mll, const double mp, const double Gp, const double ml,
+                       const double mh = 0., const bool pipi = false)
+{
   Double_t value = 0.;
   Double_t eps = pow(ml/mll,2.);
-  Double_t delta = pow(pi0Mass/mll,2.);
+  if (4.*eps >= 1.) return 0.;                                       // below lepton pair threshold
 
-  Double_t Gamma = Gp*mp/mll * pow((mll*mll/4.-ml*ml)/(mp*mp/4.-ml*ml),1.5);   // mass dependent width
+  Double_t Gamma = Gp;                                               // mass dependent width
+  if (mh > 0.) {
+    Double_t q2  = mll*mll/4.-mh*mh;
+    Double_t q2p = mp*mp/4.-mh*mh;
+    Gamma = (q2 > 0.) ? Gp*mp/mll * pow(q2/q2p,1.5) : 0.;
+  }
 
-  value = sqrt(1.-4.*eps)*(1.+2.*eps)*pow((1.-4.*delta),1.5);
+  value = sqrt(1.-4.*eps)*(1.+2.*eps);
+  if (pipi) {
+    Double_t delta = pow(piMass/mll,2.);
+    if (4.*delta >= 1.) return 0.;
+    value = value * pow((1.-4.*delta),1.5);
+  }
   value = value / (pow((mp*mp-mll*mll),2.) + mp*mp*Gamma*Gamma);
   return value;
 
@@ -173,7 +200,7 @@ double f_rho0ee(Double_t *x, Double_t *p) {
   Double_t mll=x[0];
 //  std::cout << " ----------- " << x[0] << " " << p[0] << " " << p[1] << " " << p[2] << std::endl;
 //  Double_t y = BreitWigner(x[0],omegaMass,omegaWidth,eMass);
-  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,eMass)
+  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,eMass,piMass,true)
                * pow(mll*T_rho0_ll,1.5) * exp(-mll/T_rho0_ll);
   return y; 
 }
@@ -181,20 +208,20 @@ double f_rho0mm(Double_t *x, Double_t *p) {
   Double_t mll=x[0];
 //  std::cout << " ----------- " << x[0] << " " << p[0] << " " << p[1] << " " << p[2] << std::endl;
 //  Double_t y = BreitWigner(x[0],omegaMass,omegaWidth,eMass);
-  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,muMass)
+  Double_t y = GounarisSakurai(mll,rho0Mass,rho0Width,muMass,piMass,true)
                * pow(mll*T_rho0_ll,1.5) * exp(-mll/T_rho0_ll);
   return y; 
 }
 double f_phiee(Double_t *x, Double_t *p) {
 //  std::cout << " ----------- " << x[0] << " " << p[0] << " " << p[1] << " " << p[2] << std::endl;
 //  Double_t y = BreitWigner(x[0],omegaMass,omegaWidth,eMass);
-  Double_t y = GounarisSakurai(x[0],phiMass,phiWidth,eMass);
+  Double_t y = GounarisSakurai(x[0],phiMass,phiWidth,eMass,KMass);
   return y; 
 }
 double f_phimm(Double_t *x, Double_t *p) {
 //  std::cout << " ----------- " << x[0] << " " << p[0] << " " << p[1] << " " << p[2] << std::endl;
 //  Double_t y = BreitWigner(x[0],omegaMass,omegaWidth,eMass);
-  Double_t y = GounarisSakurai(x[0],phiMass,phiWidth,muMass);
+  Double_t y = GounarisSakurai(x[0],phiMass,phiWidth,muMass,KMass);
   return y; 
 }
 double f_etapRho0g(Double_t *x, Double_t *p) {

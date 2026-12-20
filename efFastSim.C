@@ -15,7 +15,7 @@ using namespace std;
 Double_t f_EcalReso(Double_t *x,Double_t *p);
 
 ///////////////////////////////////////////////////////////////////////////////
-void efFastSim(){
+void efFastSim(Int_t nevt = 100000000){            // nevt = number of generated pi0
 //
   PHENIXDetector PHENIX;                       // define PHENIX detector 
   Particle pi0("pi0");                   // define particle - used for random generation and decay 
@@ -37,7 +37,6 @@ void efFastSim(){
   Double_t pt_high = 10.8;
   Double_t ptcut_t = 0.18;
   Double_t ptcut   = 0.2;
-  Int_t nevt = 100000000;
 
 // flags if particle is in PHENIX Acceptance
   Bool_t iA_pi0 = false; 
@@ -269,7 +268,8 @@ cout << "hello world" << endl;
       h_Ntag_deadarea->Fill(gamma1_reco.Pt(),ww);
 
 // does not convert in VTX
-      if (PHENIX.VTXConversion() != 0) break;
+      TVector3 vtx2 = gamma2.Vect();                       // conversion point along photon direction
+      if (PHENIX.VTXConversion(vtx2)) break;
       cc11=cc11+ww;
       h_Ntag_VTXconv->Fill(gamma1_reco.Pt(),ww);
 

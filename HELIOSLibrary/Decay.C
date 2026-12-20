@@ -8,6 +8,7 @@
 // Axel Drees 11/19/2019
 // addaped to HELIOS 9/21/2021
 // 12/20/2026 code review: rho0->mm uses f_rho0mm (was f_rho0ee), cleaner 4 vector in ThreeBodyDecay
+//            Dalitz decay angular distribution in helicity frame, rho0 mass range starts at 2 m_pi
 //
 //
 //
@@ -185,16 +186,24 @@ void Decay::DalitzDecay(TLorentzVector &parent, TLorentzVector &decay1, TLorentz
 // The decay is calculated in several seps
 //
 //   1. determine mass of ee pair using MassDistribution
+//   2. decay parent at rest into lepton pair and decay3 (isotropic)
+//   3. decay lepton pair in its rest frame with 1 + lambda cos^2(theta) (only for photon as decay3)
+//      theta is the helicity angle: angle of the lepton relative to the pair direction in the
+//      parent rest frame. The z-axis is rotated onto the pair direction and the leptons are boosted
+//      with the pair velocity in the parent rest frame.
+//   4. boost all three decay particles with the parent momentum into the lab frame
 //
-// Axel Drees 11/16/2019 
+// Axel Drees 11/16/2019
 //            7/31/2025        add anisotropy for gee decays (taken from exodus)
+//            12/20/2026       angular distribution now in helicity frame (pair direction in parent rest
+//                             frame), before the pair direction in the lab frame was used as axis
 //
   TRandom3 randy = TRandom3(0);                       // Random Generator
   double pairMass=0;
   double mass = parent.M();
   double m1 = decay1.M();
   double m2 = decay2.M();
-  TLorentzVector leptonPair,leptonPairCM;
+  TLorentzVector leptonPair,leptonPairCM,parentCM;
   TVector3 parentBoost = parent.BoostVector();        // boost vector of parent particle
 //
 // mass of ee pair
@@ -204,10 +213,11 @@ void Decay::DalitzDecay(TLorentzVector &parent, TLorentzVector &decay1, TLorentz
 
   leptonPairCM.SetPxPyPzE(0.,0.,0.,pairMass);       // set leptonPair lorentz vector
   leptonPair.SetPxPyPzE(0.,0.,0.,pairMass);         // set leptonPair lorentz vector
-  if(debug) std::cout << "pair mass: generated " << pairMass;      
+  if(debug) std::cout << "pair mass: generated " << pairMass;
 
-// decay parent->decay3 leptonPair
-   TwoBodyDecay(parent,leptonPair,decay3);
+// decay parent->decay3 leptonPair in the parent rest frame
+  parentCM.SetPxPyPzE(0.,0.,0.,mass);
+  TwoBodyDecay(parentCM,leptonPair,decay3);
 
 //
 // decay lepton pair first, decay1, decay 2 are in the rest fram of the leptonpair
@@ -218,24 +228,27 @@ void Decay::DalitzDecay(TLorentzVector &parent, TLorentzVector &decay1, TLorentz
   }else{
      TwoBodyDecay(leptonPairCM,decay1,decay2);
   }
-//   
-  if(debug) std::cout << " \t mass after decay " << (decay1+decay2).M() << " \t pair pt  " << (decay1+decay2).Pt() << std::endl;       
 //
-// rotate and boost decay1 and decay 2
-  TVector3 boost = leptonPair.BoostVector();      // boost vector of lepton pair parent particle
-  TVector3 direction = leptonPair.Vect().Unit();  // Normalize to get direction of lepton pair
-  TVector3 zAxis(0, 0, 1);                        // Default z-axis
-  TVector3 rotationAxis = zAxis.Cross(direction); // Axis to rotate around
-  Double_t angle = zAxis.Angle(direction);        // Angle between z-axis and direction
+  if(debug) std::cout << " \t mass after decay " << (decay1+decay2).M() << " \t pair pt  " << (decay1+decay2).Pt() << std::endl;
+//
+// rotate z-axis onto pair direction and boost decay1 and decay 2 into the parent rest frame
+  TVector3 boost = leptonPair.BoostVector();      // boost vector of lepton pair in parent rest frame
+  TVector3 direction = leptonPair.Vect().Unit();  // direction of lepton pair in parent rest frame
   TVector3 rotated = decay1.Vect();               // rotate decay1
-  rotated.Rotate(angle, rotationAxis);
+  rotated.RotateUz(direction);
   decay1.SetVect(rotated);
   decay1.Boost(boost);
-  rotated = decay2.Vect();
-  rotated.Rotate(angle, rotationAxis);
+  rotated = decay2.Vect();                        // rotate decay2
+  rotated.RotateUz(direction);
   decay2.SetVect(rotated);
   decay2.Boost(boost);
- 
+//
+// boost all decay particles into the lab frame
+  decay1.Boost(parentBoost);
+  decay2.Boost(parentBoost);
+  decay3.Boost(parentBoost);
+  leptonPair.Boost(parentBoost);
+
   if(debug) std::cout << " \t mass after boost " << (decay1+decay2).M() << " \t pair pt  " << (decay1+decay2).Pt() << std::endl;       
   if(debug) parent.Print();
   if(debug) (decay1+decay2+decay3).Print();                   
@@ -365,9 +378,9 @@ void Decay::SetMassDistributions(){
       TF1 *h_Mass = new TF1(DecayName,f_gee,2.*eMass,vphotonMass); 
 
   } else if (DecayName == "rho0->ee") {
-      TF1 *h_Mass = new TF1(DecayName,f_rho0ee,2.*pi0Mass,2*rho0Mass); 
+      TF1 *h_Mass = new TF1(DecayName,f_rho0ee,2.*piMass,2*rho0Mass); 
   } else if (DecayName == "rho0->mm") {
-      TF1 *h_Mass = new TF1(DecayName,f_rho0mm,2.*pi0Mass,2*rho0Mass);
+      TF1 *h_Mass = new TF1(DecayName,f_rho0mm,2.*piMass,2*rho0Mass);
 
   } else if (DecayName == "phi->ee") {
       TF1 *h_Mass = new TF1(DecayName,f_phiee,2.*pi0Mass,2*phiMass); 

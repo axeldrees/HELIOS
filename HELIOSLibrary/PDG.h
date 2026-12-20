@@ -13,6 +13,8 @@
 //            12/20/2026 code review: pi to full precision, neutron mass in GeV,
 //                       BR eta->gmm and eta->mm corrected (were 10x too large),
 //                       K0s->2pi0 updated to PDG 2024
+//            12/20/2026 pi0 formfactor slope b_pi0_Dalitz 5.5 -> 1.82 GeV^-2 (PDG slope a = 0.0332),
+//                       added charged kaon mass KMass (threshold of mass dependent phi width)
 //
 // content:
 //   constants            pi, alpha
@@ -46,7 +48,8 @@
   Double_t omegaMass= 0.78266;                         // omega meson
   Double_t etapMass = 0.95778;                         // eta' meson
   Double_t phiMass  = 1.0195;                          // phi meson
-  Double_t K0sMass  = 0.497611;                        // K0 short 
+  Double_t KMass    = 0.493677;                        // K+/K-
+  Double_t K0sMass  = 0.497611;                        // K0 short
   Double_t jpsiMass = 3.0969;                          // J/Psi
   Double_t psipMass = 3.6861;                          // psi(2s)
 
@@ -127,8 +130,8 @@
   Double_t BR_g_ee          = 1;
 
 // transition formfactor slope values -> NA60 and Lepton G
-  Double_t b_pi0_Dalitz = 5.5;    // Lepton G value used in EXODUS; current PDG slope a~0.033
-                                  // corresponds to b = a/m_pi0^2 ~ 1.8 GeV^-2 (effect < 15% at m_ee = m_pi0)
+  Double_t b_pi0_Dalitz = 1.82;   // PDG slope a = (3.32+-0.29)e-2, b = a/m_pi0^2 = 1.82 GeV^-2
+                                  // (was 5.5, the Lepton G value used in EXODUS)
   Double_t b_eta_Dalitz = 1.934;
   Double_t b_etap_Dalitz;         // not used, eta' uses a rho-like pole parameterization (see DecayAuxilliaryFunctions.h)
   Double_t b_omega_pi0ll = 2.223;

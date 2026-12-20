@@ -1,5 +1,6 @@
 // Writes out ROOT output file 
 // This example generates single pi0 events with the pi0 decay handled by HELIOS
+// 12/20/2026 Axel Drees: includes WriteEvent.C, number of events and output file are arguments, VTXConversion with vertex argument
 
 
 #include <iostream>
@@ -18,12 +19,13 @@
 using namespace std;
 
 #include "HELIOSLibrary/HELIOSLibrary.h"
-PHENIXDetector MyPHENIX; 
+#include "HELIOSLibrary/WriteEvent.C"
+PHENIXDetector MyPHENIX;
 
 void setTrack(WriteTrack& newTrack, int isFinal, int num, int id, int ist, float px, float py, float pz, float en, float mass, float xpos, float ypos, float zpos, int br, int parent_index, float weight);
-void WriteROOT2Oscar(TString infile = "input.root", TString output = "oscar.dat", Int_t nstart = 0, Int_t nend = 1);
+void WriteROOT2Oscar(TString infile = "input.root", TString output = "oscar.txt", Int_t nstart = 0, Int_t nend = 1);
 
-void WriteROOTOutput(TString OutputName){
+void WriteROOTOutput(TString OutputName = "output.root", Int_t nevt = 100000000){
 
 	TRandom3 MyRandy = TRandom3(0);
 
@@ -55,7 +57,6 @@ void WriteROOTOutput(TString OutputName){
 	Double_t pt_min = 0.5;     											// used for all simulation
 	Double_t pt_max = 15.;
 
-	Int_t nevt = 100000000;
 	Int_t nentry = 0;
 
 	for (int i = 0; i < nevt; i++){   									// event loop
@@ -138,10 +139,10 @@ void setTrack(WriteTrack& newTrack, int isFinal, int num, int id, int ist, float
 }
 
 
-void WriteROOT2Oscar(TString infile = "input.root", TString output = "oscar.txt", Int_t nstart = 0, Int_t nend = 1){
+void WriteROOT2Oscar(TString infile, TString output, Int_t nstart, Int_t nend){   // defaults see declaration above
 
 	TFile* input = new TFile(infile,"READ");
-	if(!(input))
+	if(!input || input->IsZombie())
 	{
 	  cout << "no input file" << endl;
 	  exit(1);
