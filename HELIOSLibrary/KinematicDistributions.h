@@ -375,7 +375,6 @@ TGraphErrors* Omega2Pi(const char* file){
 
   for(int i = 0; i < nPred; i++){
     infile >> x_gpr[i] >> y_gpr[i] >> e_gpr[i];
-    cout << x_gpr[i] << "  " << y_gpr[i] << "  " << e_gpr[i] << endl; 
    }
   TGraphErrors* gpr = new TGraphErrors(nPred, x_gpr, y_gpr, 0, e_gpr);
   return gpr;
@@ -383,14 +382,18 @@ TGraphErrors* Omega2Pi(const char* file){
 }
 
 TGraphErrors* Eta2Pi(const char* file){
-
-  std::ifstream infile(file);  
+//
+// eta/pi0 GPR band (pt, ratio, error); the file starts with two header lines
+//
+  std::ifstream infile(file);
   const int nPred=500;
   double x_gpr[nPred], y_gpr[nPred], e_gpr[nPred];
+  std::string header;
+  getline(infile,header);                      // description
+  getline(infile,header);                      // column names
 
   for(int i = 0; i < nPred; i++){
     infile >> x_gpr[i] >> y_gpr[i] >> e_gpr[i];
-    cout << x_gpr[i] << "  " << y_gpr[i] << "  " << e_gpr[i] << endl;
    }
   TGraphErrors* gpr = new TGraphErrors(nPred, x_gpr, y_gpr, 0, e_gpr);   // was 1000, reading past array end
   return gpr;
