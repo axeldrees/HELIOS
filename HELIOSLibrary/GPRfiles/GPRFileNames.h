@@ -3,7 +3,7 @@
 //  collects all file names in one place
 //  file name must include fill directory path 
 //  which needs to be addaped for installation on new computer 
-//  e.g.  C:/root_v6.22.06/macros/HELIOS/HELIOSLibrary/GPRfiles/ ... 
+//  e.g.  C:/root_v6.32.04/macros/HELIOS/HELIOSLibrary/GPRfiles/ ... 
 //
 //  Axel Drees 11/15/2021
 //
