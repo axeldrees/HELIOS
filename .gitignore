@@ -1,0 +1,11 @@
+# ROOT ACLiC build products
+*_C.d
+*_C.def
+*_C.dll
+*_C.lib
+*_C.exp
+*_C.so
+*_C.rootmap
+*_C_ACLiC_*
+*_rdict.pcm
+*.pdb
