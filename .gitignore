@@ -9,3 +9,6 @@
 *_C_ACLiC_*
 *_rdict.pcm
 *.pdb
+
+# histograms written by the example macros
+output/

@@ -5,23 +5,29 @@
 // 
 #include <TRandom3.h>
 #include <TFile.h>
+#include <TSystem.h>
 #include <TH1.h>
 #include <TLorentzVector.h>
 
 #include "HELIOSLibrary/HELIOSLibrary.h"
-#include "MyPlotting/MyPlot.C"
 
 using namespace std;
 
+// usage: .x TestDCReso.C  or  .x TestDCReso.C(nevt,"file.root")
+//        writes histograms to output/TestDCReso.root, plot them with .x plotting/Plot_TestDCReso.C
 ///////////////////////////////////////////////////////////////////////////////
-void TestDCReso(){
+void TestDCReso(Int_t nevt = 1000000, TString OutputName = "output/TestDCReso.root"){
+//
+  gSystem->mkdir(gSystem->GetDirName(OutputName));             // output file, opened first so that a wrong path shows up
+  TFile *fout = new TFile(OutputName,"RECREATE");              // before the event loop
+  if (fout->IsZombie()) return;
+  gROOT->cd();
 //
   TRandom3 MyRandy = TRandom3(0);                // Random Generator
 
   cout << endl;
 
   PHENIXDetector PHENIX;
-  MyPlot plot;
 
   Particle pip("pi+");
   Particle pim("pi-");
@@ -37,7 +43,6 @@ void TestDCReso(){
   Double_t pt_low = 0.1;
   Double_t pt_high = 15.;
   Double_t ptcut = 0.2;
-  Int_t nevt = 1000000;
 
   Bool_t bp = false;
   Bool_t bm = false;
@@ -46,9 +51,7 @@ void TestDCReso(){
   TF1 *piHagedorn      = Hagedorn("piHagedorn", piMass, pt_max, pt_min);
 
   TH1D *h_ptpi             = new TH1D("h_ptpi","pt",100,pt_low,pt_high);
-  plot.StyleMe(h_ptpi,   20, kBlue, 1., 1, 2); 
   TH1D *h_ptpireco         = new TH1D("h_ptpireco","ptreco",100,pt_low,pt_high);
-  plot.StyleMe(h_ptpireco, 20, kTeal, 1., 1, 2); 
 
   TH2D *h_butsyk           = new TH2D("h_butsyk","butsyk",100,-2*pi,2*pi,100,-6.0,6.0);
   TH2D *h_areso            = new TH2D("h_areso","areso",250,-6.,6.0,250,-6.0,6.0);
@@ -130,94 +133,16 @@ void TestDCReso(){
     }
   }
 
-  h_ptreso2->FitSlicesY(0,0,-1,0,"Q");                            // extract mean and sigma of pi0 mass vs pt
-  TH1D * h_reso_mean = (TH1D*)gDirectory->Get("h_ptreso2_1");
-  h_reso_mean->SetName("h_reso_mean");
-  plot.StyleMe(h_reso_mean,20,kTeal,.8);
-  TH1D * h_reso_sigma = (TH1D*)gDirectory->Get("h_ptreso2_2");
-  h_reso_sigma->SetName("h_reso_sigma");
-  plot.StyleMe(h_reso_sigma,20,kTeal,.8);
-
-  h_phireso->FitSlicesY(0,0,-1,0,"Q");                            // extract mean and sigma of pi0 mass vs pt
-  TH1D * h_phi_mean = (TH1D*)gDirectory->Get("h_phireso_1");
-  h_phi_mean->SetName("h_phi_mean");
-  plot.StyleMe(h_phi_mean,20,kOrange+2l,.8);
-  TH1D * h_phi_sigma = (TH1D*)gDirectory->Get("h_phireso_2");
-  h_phi_sigma->SetName("h_phi_sigma");
-  plot.StyleMe(h_phi_sigma,20,kOrange+2,.8);
-
-  h_etareso->FitSlicesY(0,0,-1,0,"Q");                            // extract mean and sigma of pi0 mass vs pt
-  TH1D * h_eta_mean = (TH1D*)gDirectory->Get("h_etareso_1");
-  h_eta_mean->SetName("h_eta_mean");
-  plot.StyleMe(h_eta_mean,20,kGreen+2l,.8);
-  TH1D * h_eta_sigma = (TH1D*)gDirectory->Get("h_etareso_2");
-  h_eta_sigma->SetName("h_eta_sigma");
-  plot.StyleMe(h_eta_sigma,20,kGreen+2,.8);
-
- ////////////////////////////////////////////////////////////////////////////
-
-  TCanvas *c1 = plot.Canvas ("c1",400,500,10,10,1);
-  plot.SetyTitleOffset(1.3);
-  TH1D *frame1 = plot.Frame("frame1","pt","counts",pt_low,pt_high*.999,1e-12,1.);
-  frame1->Draw();
-  h_ptpi->Draw("sameL Chist");
-  h_ptpireco->Draw("sameL Chist");
-
-  plot.SetyTitleOffset(0.6);
-  plot.SetLeftMargin(0.1);
-  TCanvas *c2 = plot.Canvas ("c2",600,300,410,10);
-  TH1D *frame2 = plot.Frame("frame2","phi","q/pt",-2.*pi,2*pi,-6.,6.);
-  frame2->Draw();
-  h_butsyk->Draw("Col same");
-  plot.Reset();
- 
-  TCanvas *c3 = plot.Canvas ("c3",400,400,10,510);
-  TH1D *frame3 = plot.Frame("frame3","q/pt true","q/pt reco",-6.,6.,-6.,6.);
-  frame3->Draw();
-  h_areso->Draw("Col same");
-
-  TCanvas *c4 = plot.Canvas ("c4",400,400,110,510);
-  TH1D *frame4 = plot.Frame("frame4","pt true","pt reco",0.,15.,0.,30.);
-  frame4->Draw();
-  h_ptreso->Draw("Col same");
-
-  TCanvas *c5 = plot.Canvas ("c5",400,400,210,510);
-  TH1D *frame5 = plot.Frame("frame5","pt true","pt reco-true",0.,15.,-0.3,.3);
-  frame5->Draw();
-  h_ptreso2->Draw("Col same");
-  h_reso_mean->Draw("same");
-
-  TCanvas *c6 = plot.Canvas ("c6",400,400,310,510);
-  plot.SetyTitleOffset(1.2);
-  TH1D *frame6 = plot.Frame("frame6","pt true","Dphi ",0.,5.,-0.1,.1);
-  frame6->Draw();
-  h_phireso->Draw("Col same");
-  h_phi_mean->Draw("same");
-
-  TCanvas *c7 = plot.Canvas ("c7",400,400,410,510);
-  TH1D *frame7 = plot.Frame("frame7","pt true","Deta ",0.,5.,-0.1,.1);
-  frame7->Draw();
-  h_etareso->Draw("Col same");
-  h_phi_mean->Draw("same");
-  plot.Reset();
-
-  TCanvas *c10 = plot.Canvas ("c10",500,300,1010,10);
-  TH1D *frame10 = plot.Frame("frame10","pt true","#sigma_{pt} (%)",0.,5.,0.,.06);
-  frame10->Draw();
-  h_reso_sigma->Draw("same");
-
-  TCanvas *c11 = plot.Canvas ("c11",500,300,1010,310);
-  TH1D *frame11 = plot.Frame("frame11","pt true","#sigma_{#phi} (rad)",0.,5.,0.,.03499);
-  frame11->Draw();
-  h_phi_sigma->Draw("same");
- 
-  TCanvas *c12 = plot.Canvas ("c12",500,300,1010,610);
-  TH1D *frame12 = plot.Frame("frame12","pt true","#sigma_{#eta} (rad)",0.,5.,0.,.03499);
-  frame12->Draw();
-  h_eta_sigma->Draw("same");
- 
+// write histograms, plotted by plotting/Plot_TestDCReso.C
+  fout->cd();
+  h_ptpi->Write();
+  h_ptpireco->Write();
+  h_butsyk->Write();
+  h_areso->Write();
+  h_ptreso->Write();
+  h_ptreso2->Write();
+  h_phireso->Write();
+  h_etareso->Write();
+  fout->Close();
+  cout << "histograms written to " << OutputName << endl;
 }
-
-
-
-

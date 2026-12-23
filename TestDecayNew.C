@@ -5,16 +5,23 @@
 // 
 #include <TRandom3.h>
 #include <TFile.h>
+#include <TSystem.h>
 #include <TH1.h>
 #include <TLorentzVector.h>
 #include "HELIOSLibrary/HELIOSLibrary.h"
-#include "MyPlotting/MyPlot.C"
 
 
 using namespace std;
 
+// usage: .x TestDecayNew.C  or  .x TestDecayNew.C(nevt,"file.root")
+//        writes histograms to output/TestDecayNew.root, plot them with .x plotting/Plot_TestDecayNew.C
 ///////////////////////////////////////////////////////////////////////////////
-void TestDecayNew(){
+void TestDecayNew(Int_t nevt = 10000000, TString OutputName = "output/TestDecayNew.root"){
+//
+  gSystem->mkdir(gSystem->GetDirName(OutputName));             // output file, opened first so that a wrong path shows up
+  TFile *fout = new TFile(OutputName,"RECREATE");              // before the event loop
+  if (fout->IsZombie()) return;
+  gROOT->cd();
 //
 cout << "Hello word" << endl;
   TRandom3 MyRandy = TRandom3(0);                // Random Generator
@@ -26,7 +33,6 @@ cout << "Hello word" << endl;
 
   cout << endl;
 
-  MyPlot plot;
   PHENIXDetector PHENIX;
 
   Particle pi0("pi0");
@@ -49,7 +55,6 @@ cout << "Hello word" << endl;
   Double_t ptcut = 0.2;
   Double_t ecut = 0.5;
   Double_t Dtower = 5.535;
-  Int_t nevt = 10000000;
   Bool_t ek  = 1;
   Bool_t out = 0;
   Bool_t g1Found = false;
@@ -77,39 +82,24 @@ cout << "Hello word" << endl;
   TH1D *h_pt_gpi1           = new TH1D("h_pt_gpi1","pt_g",400,pt_low,pt_high);
   TH1D *h_pt_gpi2           = new TH1D("h_pt_gpi2","pt_g",400,pt_low,pt_high);
 
-// oid plot.StyleMe(TH1D *tE, int marker = 20, int color = 1, double msize = 1.2, int lstyle = 1, float lwidth = 2)
-  plot.StyleMe(h_ptpi,   20, kBlue, 1., 1, 2); 
-  plot.StyleMe(h_ptpiReco,   20, kBlue+3, 1.,1, 2); 
-  plot.StyleMe(h_pt_gpi, 20, kBlue, 1., 2, 2); 
-  plot.StyleMe(h_pt_gpi1, 20, kBlue+3, 1., 10, 2); 
-  plot.StyleMe(h_pt_gpi2, 20, kBlue-9, 1., 6, 2); 
   
   TH1D *h_pteta             = new TH1D("h_pteta","pt",100,pt_low,pt_high);
   TH1D *h_pt_geta           = new TH1D("h_pt_geta","pt_g",100,pt_low,pt_high);
   TH1D *h_pt_geta1           = new TH1D("h_pt_geta1","pt_g",100,pt_low,pt_high);
 
-  plot.StyleMe(h_pteta,   20, kRed, 1., 1, 2); 
-  plot.StyleMe(h_pt_geta, 20, kRed, 1., 2, 2); 
-  plot.StyleMe(h_pt_geta1, 20, kRed+3, 1., 10, 2); 
 
   TH1D *h_ptomega             = new TH1D("h_ptomega","pt",100,pt_low,pt_high);
   TH1D *h_pt_gomega           = new TH1D("h_pt_gomega","pt_g",100,pt_low,pt_high);
   TH1D *h_pt_gomega1          = new TH1D("h_pt_gomega1","pt_g",100,pt_low,pt_high);
 
-  plot.StyleMe(h_ptomega,   20, kGreen+2, 1., 1, 2); 
-  plot.StyleMe(h_pt_gomega, 20, kGreen+2, 1., 2, 2); 
 
   TH1D *h_ptetap             = new TH1D("h_ptetap","pt",100,pt_low,pt_high);
   TH1D *h_pt_getap           = new TH1D("h_pt_getap","pt_g",100,pt_low,pt_high);
 
-  plot.StyleMe(h_ptetap,   20, kOrange+2, 1., 1, 2); 
-  plot.StyleMe(h_pt_getap, 20, kOrange+2, 1., 2, 2); 
 
   TH1D *h_pt_g           = new TH1D("h_pt_g","pt_g",100,pt_low,pt_high);
   TH1D *h_pt_g1          = new TH1D("h_pt_g1","pt_g",100,pt_low,pt_high);
 
-  plot.StyleMe(h_pt_g,   20, kBlack, 1., 1, 2); 
-  plot.StyleMe(h_pt_g1,   20, kBlack, 1., 2, 2); 
 
 
   for (int i=0; i<nevt; i++){                                     // event loop
@@ -268,104 +258,33 @@ cout << "Hello word" << endl;
     // }    
 ///////////////////////////////////////////////////////////////////////////////////////
   }
-/////////////////////////////////////////////////////////////////////////////////////////
 
-
+// sum of all contributions
   h_pt_g->Add(h_pt_gpi);
   h_pt_g->Add(h_pt_geta);
   h_pt_g->Add(h_pt_gomega);
   h_pt_g->Add(h_pt_getap);
-
   h_pt_g1->Add(h_pt_gpi1);                                         // (A) pi0 gamma no overlap
   h_pt_g1->Add(h_pt_geta1);
   h_pt_g1->Add(h_pt_gomega1);
 
-  TH1D *h_R_g         = (TH1D*)h_pt_gpi1->Clone("h_R_g");         // (B) single gamma from pi0
-  TH1D *h_R_g1        = (TH1D*)h_pt_gpi1->Clone("h_R_g1");
-  h_R_g->Divide(h_pt_gpi);                                        // (1+K) = (A)/(B)                             
-  
-  h_R_g1->Add(h_pt_gpi2);
-  h_R_g1->Divide(h_pt_gpi);
-  plot.StyleMe(h_R_g1, 20, kBlue-9, 1., 6, 2); 
-
-  TH1D *h_ae_pi      = (TH1D*)h_ptpiReco->Clone("h_ae_pi");
-  h_ae_pi->Divide(h_ptpi);
-
-
-///////////////////////////////////////////////////////////////////////////////////////
-  plot.SetLeftMargin(.2);  
-  plot.SetyTitleOffset(1.4);
-  TCanvas *c1 = plot.Canvas ("c1",400,600,10,10,1);
-  TH1D *pt1 = plot.Frame("pt1","p_{T} [GeV/c^{2}]","dN/dp_{T} [a.u.]",pt_low,pt_high*.999,1e-12,0.01);
-  pt1->Draw();
-  h_ptpi->Draw("sameL Chist");
-  h_ptpiReco->Draw("sameL Chist");
-//  h_pteta->Draw("sameL Chist");
-//  h_ptomega->Draw("sameL Chist");
-//  h_ptetap->Draw("sameL Chist");
-
-  TLegend *L1 = plot.Legend("" ,0.4,.79,.9,.95);
-  L1->AddEntry(h_ptpi,"#pi^{0} generated" ,"l");
-  L1->AddEntry(h_ptpiReco,"#pi^{0} reconstructed" ,"l");
-//  L1->AddEntry(h_pteta,"#eta","l");
-//  L1->AddEntry(h_ptomega,"#omega","l");  
-//  L1->AddEntry(h_ptetap,"#eta'","l");  
-  L1->Draw("same");
-
-///////////////////////////////////////////////////////////////////////////////////////////
-  TCanvas *c11 = plot.Canvas ("c11",400,600,410,10,1);
-  TH1D *pt2 = plot.Frame("pt2","p_{T} [GeV/c^{2}]","dN/dp_{T} [a.u.]",pt_low,pt_high*.999,1e-13,0.001);
-  pt2->Draw();
-//  h_ptpi->Draw("sameL Chist");
-//  h_ptpiReco->Draw("sameL Chist");
-  h_pt_gpi->Draw("same Chist" );
-  h_pt_gpi1->Draw("same Chist" );
-  h_pt_gpi2->Draw("same Chist" );
-//  h_pt_geta->Draw("same Chist");
-//  h_pt_geta1->Draw("same Chist");
-//  h_pt_gomega->Draw("same Chist");
-//  h_pt_getap->Draw("same Chist");
-
-  TLegend *L11 = plot.Legend("#gamma from #pi^{0} decays of" ,0.4,.69,.9,.95);
-  L11->AddEntry(h_pt_gpi,"no shower merging","l");
-  L11->AddEntry(h_pt_gpi1,"#gamma's lost #Delta < 2 towers","l");
-  L11->AddEntry(h_pt_gpi2,"#pi^{0} one shower  < 2 towers","l");
-//  L11->AddEntry(h_pt_geta,"#eta","l");
-//  L11->AddEntry(h_pt_gomega,"#omega","l");  
-//  L11->AddEntry(h_pt_getap,"#eta'","l");  
-  L11->Draw("same");
-  plot.Reset();
-
-////////////////////////////////////////////////////////////////////////////////////////
-  TCanvas *c22= plot.Canvas ("c22",400,300,810,610);
-  TH1D *ptr2 = plot.Frame("ptr2","p_{T} [GeV/c^{2}]","(1+K)",pt_low,pt_high*.999,0.002,3.5);
-  ptr2->Draw();
-  h_R_g->Draw("same Chist");
-  h_R_g1->Draw("same Chist");
-
-  plot.Reset();
-
-  TLegend *L22 = plot.Legend(" " ,0.25,.69,.55,.9,1.2);
-  L22->AddEntry(h_R_g,"#gamma loss only","l");
-  L22->AddEntry(h_R_g1,"#gamma loss and #pi^{0} merged","l");
-  L22->Draw("same");
-
-  plot.Reset();
-
-////////////////////////////////////////////////////////////////////////////////////////
-  TCanvas *c21= plot.Canvas ("c21",400,300,410,610);
-  TH1D *ptr3 = plot.Frame("ptr3","p_{T} [GeV/c^{2}]","acc x #epsilon",pt_low,pt_high*.999,0.002,.27);
-  ptr3->Draw();
-  h_ae_pi->Draw("same Chist");
-
-  TLegend *L21 = plot.Legend("#pi^{0} " ,0.25,.79,.55,.9,1.2);
-  L21->Draw("same");
-
-  plot.Reset();
-
-
+// write histograms, plotted by plotting/Plot_TestDecayNew.C
+  fout->cd();
+  h_ptpi->Write();
+  h_ptpiReco->Write();
+  h_pt_gpi->Write();
+  h_pt_gpi1->Write();
+  h_pt_gpi2->Write();
+  h_pteta->Write();
+  h_pt_geta->Write();
+  h_pt_geta1->Write();
+  h_ptomega->Write();
+  h_pt_gomega->Write();
+  h_pt_gomega1->Write();
+  h_ptetap->Write();
+  h_pt_getap->Write();
+  h_pt_g->Write();
+  h_pt_g1->Write();
+  fout->Close();
+  cout << "histograms written to " << OutputName << endl;
 }
-
-
-
-

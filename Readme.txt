@@ -5,7 +5,7 @@ HH  HH EE     LL      II   O   O      SS
 HH  HH EEEEEE LLLLLL IIII   OOO   SSSSS
 
 FAST SIMULATION          Axel Drees 2021
-last updated 12/20/2026
+last updated 12/23/2026
 
 Standalone fast simulation package that run in ROOT framework (version 6, tested with 6.32.04).
 Designed to aid systematic studies of measurements of photons and lepton
@@ -16,7 +16,8 @@ uses HELIOS package can be found in the top directory. After updateing the downl
 locations in /HELIOSLibrary/HELIOSLibrary.h and /HELIOSLibrary/GPRfiles/GPRFileNames.h
 the example code can be executed at the ROOT prompt in ROOT 6, e.g.
 
-   root [0] .x TestDecay.C
+   root [0] .x TestDecay.C                      simulation, writes output/TestDecay.root
+   root [1] .x plotting/Plot_TestDecay.C        reads and plots the histograms
 
 or compiled with ACLiC, which is about 1.7x faster (TestDecay.C 66 s instead of 111 s):
 
@@ -62,11 +63,15 @@ Output
 Other files
 - DalitzDecaySimAI.c          standalone test of pi0 Dalitz decay kinematics with TGenPhaseSpace
 
-Example codes running HELIOS fast simulation, can be executed at ROOT prompt (needs MyPlot class see below)
+Example codes running HELIOS fast simulation, can be executed at ROOT prompt from the HELIOS directory.
+The first six write their histograms to output/<macro name>.root (directory is created, not in github)
+and make no plots. usage: .x TestDecay.C(nevt,"file.root"), both arguments are optional.
+Each has a macro plotting/Plot_<macro name>.C that reads the root file and makes the plots,
+usage: .x plotting/Plot_TestDecay.C("file.root"). The plotting macros need the MyPlot class, see below.
 
 - TestDecay.C                 Example of use of Particle class without PHENIX detector simulation
                               tests Particle and Decay class: generates all implemented decays
-                              and plots photons and e+e- pairs properties
+                              and histograms photons and e+e- pairs properties
 
 - TestDecayNew.C              pi0 decays (gg or Dalitz) with EMCal shower reconstruction of the
                               decay photons, eta and omega sections currently commented out
@@ -86,7 +91,8 @@ Example codes running HELIOS fast simulation, can be executed at ROOT prompt (ne
                               reconstructed. Also simulates systematic change of <ef> with variations of
                               energy scale uncertainty, energy resolution, non linearity of energy scale,
                               and different input pt distributions.
-                              usage: .x efFastSim.C(nevt), default nevt = 1e8
+                              <ef> and its variations are calculated in plotting/Plot_efFastSim.C
+                              default nevt = 1e8
 
 - WriteOscarOutput.C          write generated events in OSCAR1999A format
                               usage: .x WriteOscarOutput.C(nevt,"file.dat"), default 10 events to output.dat
@@ -126,42 +132,18 @@ Review 12/20/2026 - corrections to the library (details in header files):
   or/and, default arguments only in headers (Particle::GenerateP, MyPlot), dictionary pragmas for
   WriteEvent classes in WriteOscarOutput.C and WriteROOTOutput.C
 
-the example codes heavily use the MyPlot class for displaying graphs, this class is not needed
-to run HELIOS fast simulations. Code is located in /MyPlotting/
+Changes 12/23/2026
+- examples split into simulation (top directory) and plotting macros (plotting/)
+- MyPlotting/ removed, plotting macros use the MyPlot repository
 
-TCanvas *Canvas (name,  width, height, x-position, y-position, logy=0, logx=0 )
-•   Creates default TCanvas of “name” with width and height and upper left corner at x-, x-position
-•   Log x or y scales optional
-•   Sets  LeftMargin, RightMargin, TopMargin, and BottomMargin to default values, which can be changed (see below)
+The plotting macros use the MyPlot class, this class is not needed to run HELIOS fast simulations.
+It has its own repository https://github.com/axeldrees/MyPlot, which has to be next to HELIOS:
 
-TFrame *Frame (name,  xAxisLable,  yAxisLable,  xmin,  xmax, ymin, ymax, centerTitle=0);
-•   Creates a default TFrame with axis labels and axis ranges
-•   Center axis labels optional
-•   Axis title offset, size and font set to default values, which can be changed (see below)
+   macros/HELIOS
+   macros/MyPlot
 
-TLegend *Legend (name, xmin, ymin, xmax, ymax, ScaleDefaultSize=1.);
-•   Creates a default legend at with 0 < xmin,xmax,ymin,ymax < 1
-•   Sets default size and font, size can be scaled optimally
-
-StyleMe (TObject, marker=20, color=1, msize=1.2,  lstyle=1 , lwidth=2);
-•   Sets marker and line properties for TH1D, TF1, TGraph, TGraphErrors
-
-Change default parameters before creating canvas:
-•   SetLeftMargin(t)        default 0.18
-•   SetRightMargin(t)       default 0.02
-•   SetBottomMargin(t)      default 0.15
-•   SetTopMargin(t)         default 0.02
-
-Change default parameters before creating frame:
-•   SetFont(i)              default   42
-•   SetxTitleOffset(t)      default    1.1
-•   SetyTitleOffset(t)      default   1.1
-•   SetTitleSize(t)         default   0.06
-•   void SetLabelSize(t)    default   0.05
-•   SetLegendSize(t)        default   0.05
-•   SetLegendColor(t)       default  kBlack
-
-Restore default parameters for next canvas/frame with Reset()
+The functions of MyPlot are described in MyPlot/Readme.txt
+Run the plotting macros with .x (not .x ...C+), MyPlot.C does not compile with ACLiC yet
 
 
 
