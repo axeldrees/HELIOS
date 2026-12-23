@@ -70,8 +70,8 @@ void TestDecay(Int_t nevt = 10000000, TString OutputName = "output/TestDecay.roo
   TF1 *omegaHagedorn   = HagedornYield("omegaHagedorn", omegaMass, pt_max, pt_min);
   TF1 *etapHagedorn    = HagedornYield("etapHagedorn", etapMass, pt_max, pt_min);
   TF1 *phiHagedorn     = HagedornYield("phiHagedorn", phiMass, pt_max, pt_min);
-  TF1 *jpsiHagedorn     = HagedornYield("phiHagedorn", phiMass, pt_max, pt_min);
-  TF1 *psipHagedorn     = HagedornYield("phiHagedorn", phiMass, pt_max, pt_min);
+  TF1 *jpsiHagedorn    = HagedornYield("jpsiHagedorn", jpsiMass, pt_max, pt_min);
+  TF1 *psipHagedorn    = HagedornYield("psipHagedorn", psipMass, pt_max, pt_min);
 //  TF1 *pi0Phi         = new TF1("pi0Phi","1+[0]*x",-2*pi,2*pi);
 //  TF1 *pi0Rapidity    = new TF1("pi0Rapidity","1+[0]*x",-.5,.5);
 
@@ -473,7 +473,7 @@ void TestDecay(Int_t nevt = 10000000, TString OutputName = "output/TestDecay.roo
     positron.ResetP();
     psip_meson.GenerateP(pt_min,pt_max);                                // generate 4 vector for pi0 with flat distribution
     psip_meson.SetWeight(psipHagedorn->Eval(psip_meson.Pt())/float(nevt)*0.025);
-    h_ptjpsi->Fill(psip_meson.Pt(),psip_meson.Weight());                         // histogram pion proprety
+    h_ptpsip->Fill(psip_meson.Pt(),psip_meson.Weight());                         // histogram pion proprety
 
     if (i<10) psip_meson.Print();        
     if (iopt == 1) psip_meson.Decay();
@@ -529,6 +529,8 @@ void TestDecay(Int_t nevt = 10000000, TString OutputName = "output/TestDecay.roo
   h_mass->Add(h_massetap);
   h_mass->Add(h_massrho0);
   h_mass->Add(h_massphi);
+  h_mass->Add(h_massjpsi);
+  h_mass->Add(h_masspsip);
 
 // write histograms, plotted by plotting/Plot_TestDecay.C
   fout->cd();
