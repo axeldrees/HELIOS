@@ -5,7 +5,7 @@ HH  HH EE     LL      II   O   O      SS
 HH  HH EEEEEE LLLLLL IIII   OOO   SSSSS
 
 FAST SIMULATION          Axel Drees 2021
-last updated 12/23/2026
+last updated 12/27/2026
 
 Standalone fast simulation package that run in ROOT framework (version 6, tested with 6.32.04).
 Designed to aid systematic studies of measurements of photons and lepton
@@ -38,6 +38,8 @@ Particle generator
                               decay lengths, branching ratios, formfactor slopes)
 - KinematicDistributions.h    Collection of kinematic distributions of various particles
                               (Hagedorn, prompt photons, SPS, GPR parameterizations of pi and eta/pi)
+- Hadron2026.h                pi0, eta, omega, eta' weights with systematic uncertainties at 200 GeV,
+                              p+p to Au+Au in centrality classes, all parameters are in the file
 - Particle.C, Particle.h      Particle Class - inherets from TLorentzVector,
                               defines, particles and decays, includes 3-momentum generator
                               and generates decay particles using decay class
@@ -136,6 +138,9 @@ Changes 12/23/2026
 - examples split into simulation (top directory) and plotting macros (plotting/)
 - MyPlotting/ removed, plotting macros use the MyPlot repository
 
+Changes 12/27/2026
+- Hadron2026.h added, fits to the 200 GeV data as weights for pi0, eta, omega and eta'
+
 The plotting macros use the MyPlot class, this class is not needed to run HELIOS fast simulations.
 It has its own repository https://github.com/axeldrees/MyPlot, which has to be next to HELIOS:
 
@@ -159,11 +164,12 @@ Description of HELIOS package from header files
 //  e.g.  C:/root_v6.32.04/macros/HELIOS/
 // the same path is used for the data files in GPRfiles/GPRFileNames.h, update it there as well
 //
-// include order: PDG.h (constants), InteractionWithMaterial.h, KinematicDistributions.h,
+// include order: PDG.h (constants), InteractionWithMaterial.h, KinematicDistributions.h, Hadron2026.h,
 //                Particle.C (includes Decay.C), PHENIXSetup.h, PHENIXDetector.C
 //
 //  Axel Drees 11/15/2021
 //  12/20/2026 ROOT includes added so that macros can be compiled with ACLiC (.x macro.C+)
+//  12/27/2026 Hadron2026.h added, pi0, eta, omega, eta' weights at 200 GeV
 //
 ////// PDG.h ///////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -243,6 +249,63 @@ Description of HELIOS package from header files
 // Axel Drees  11/17/2022   debug and fix SPS rapidity distributions
 // 12/20/2026  code review: include path of GPRFileNames.h relative, PromptPhotonYield fixed
 //             parameter index (5 -> 4), Eta2Pi graph size, Flat() array size, RapidityToEta in double
+//
+//// Hadron2026.h ////////////////////////////////////////////////////////////////////////////////////////
+//
+// pi0, eta, omega and eta' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
+//
+// all parameters are in this file, no data files and no other packages are needed
+//
+//   Hadron2026 h("AuAu","0-20");               system and centrality, "MB" is min. bias (default)
+//
+//       "pp"    MB
+//       "pAl"   MB, 0-20, 20-40, 40-60, 60-72
+//       "pAu"   MB, 0-20, 20-40, 40-60, 60-84
+//       "dAu"   MB, 0-20, 20-40, 40-60, 60-88
+//       "HeAu"  MB, 0-20, 20-40, 40-60, 60-88          3He+Au
+//       "CuCu"  MB, 0-10, 10-20, 20-40, 40-60
+//       "CuAu"  MB, 0-10, 0-20, 10-20, 20-40, 40-60, 60-90
+//       "AuAu"  MB, 0-20, 20-40, 40-60, 60-92, 0-10, 10-20, ..., 70-80, 80-92
+//
+//   functions of pt, opt is the number of sigma: 0 central value, +1 upper, -1 lower systematic uncertainty
+//
+//       h.Pi0(pt,opt)                          invariant yield 1/(2 pi pt) d2N/dptdy per event, same as Hagedorn()
+//       h.Eta(pt,opt)  h.Omega(pt,opt)  h.Etap(pt,opt)
+//                                              p+p is the invariant cross section in mb/GeV^2, not a yield
+//       h.EtaPi0(pt,opt)  h.OmegaPi0(pt,opt)   ratio to the pi0, uncertainty of the ratio only
+//       h.Weight(ID,pt,opt)                    d2N/dptdy, for particles generated flat in pt, same as HagedornYield()
+//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID or particle.ID()
+//       h.WeightVaried(ID,pt,npi,nratio,nnorm) same, the three parts of the uncertainty are moved separately
+//                                              npi: pi0 spectrum, nratio: eta/pi0 or omega/pi0, nnorm: eta'/eta
+//       h.RelErr(ID,pt)                        relative uncertainty of the spectrum, all parts in quadrature
+//       h.YieldTF1(name,ID,ptmax,ptmin,opt)    d2N/dptdy as TF1, for example for GetRandom()
+//
+//   example:   Hadron2026 h("AuAu","0-20");
+//              eta.GenerateP(pt_min,pt_max);
+//              eta.SetWeight(h.Weight(eta.ID(),eta.Pt())/float(nevt));             // upper: h.Weight(eta.ID(),eta.Pt(),1.)
+//
+//   The uncertainty of the pi0 spectrum is common to all four mesons, the one of eta/pi0 to eta and eta'. To vary the sum of all
+//   mesons, for example the decay photons, move one part at a time for all of them with WeightVaried and add the changes in quadrature
+//
+// parameterizations
+//   pi0      Hagedorn function fit to PHENIX pi0, PHENIX, STAR and BRAHMS charged pions, 12/26/2026, PHENIX sets the scale
+//            uncertainty: total band of the fits, in tables versus pt, linear in ln(pt), constant outside of 0.2 to 25 GeV/c
+//            p+Au includes PHENIX charged pions that are not published
+//   eta/pi0  0.523 (1-exp[-(pt/2.07)^1.07]) x flow correction, note on eta/pi0, 12/26/2026
+//            flow correction from K/pi in Au+Au as function of Npart. Not used for p+p, p+A, d+A and 3He+Au
+//            used with Npart also for Cu+Cu and Cu+Au, this is an assumption, there it was not compared to K/pi
+//            Npart is outside of the range of the note, 15 to 350, for Au+Au 70-80, 80-92% and Cu+Au 60-90%
+//            MB: effective Npart that gives the average of the classes weighted with their pi0 yield, better than 0.3%
+//   omega/pi0  R (1-exp[-(pt/p0)^n]), R = 0.80+-0.08, p0 = 1.59+-0.36 GeV/c, n = 1.51+-0.14, note on omega/pi0
+//            same for all systems
+//   eta'     mt scaled from the eta: Etap(pt) = 0.46 Eta(pt'), pt' = sqrt(pt^2 + m_eta'^2 - m_eta^2)
+//            eta'/eta = 0.46+-0.16 at high pt, from eta'/pi0 = 0.225 and eta/pi0 = 0.487
+//            not the ratio of Etap_to_Pi0 and Eta_to_Pi0 in PDG.h, which is 0.51
+//
+//   lowest pt with pion data: 0.2-0.3 GeV/c for p+p, d+Au, Cu+Cu, Au+Au, 0.5 GeV/c for p+Al, p+Au, 3He+Au, Cu+Au
+//
+// 12/27/2026
+//
 //
 //// Particle.h //////////////////////////////////////////////////////////////////////////////////////////////
 //
