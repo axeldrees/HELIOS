@@ -38,7 +38,7 @@ Particle generator
                               decay lengths, branching ratios, formfactor slopes)
 - KinematicDistributions.h    Collection of kinematic distributions of various particles
                               (Hagedorn, power law, prompt photons, SPS, GPR parameterizations of pi and eta/pi)
-- Hadron2026.h                pi0, eta, omega, eta', phi, J/psi, psi' weights with systematic uncertainties at 200 GeV,
+- Hadron2026.h                pi0, eta, omega, rho0, eta', phi, J/psi, psi' weights with systematic uncertainties at 200 GeV,
                               p+p to Au+Au in centrality classes, all parameters are in the file
 - Particle.C, Particle.h      Particle Class - inherets from TLorentzVector,
                               defines, particles and decays, includes 3-momentum generator
@@ -144,6 +144,7 @@ Changes 12/27/2026
 Changes 12/29/2026
 - Hadron2026.h: phi, J/psi and psi' added, fits to the 200 GeV data, pi0, eta, omega and eta' did not change
 - KinematicDistributions.h: HagedornMtM, PowerLaw and Saturation added, used for the phi and J/psi in Hadron2026.h
+- Hadron2026.h: rho0 added for p+p, p+A, d+A and 3He+Au, 1.4 x omega, 0 in Cu+Cu, Cu+Au and Au+Au
 
 The plotting macros use the MyPlot class, this class is not needed to run HELIOS fast simulations.
 It has its own repository https://github.com/axeldrees/MyPlot, which has to be next to HELIOS:
@@ -175,6 +176,7 @@ Description of HELIOS package from header files
 //  12/20/2026 ROOT includes added so that macros can be compiled with ACLiC (.x macro.C+)
 //  12/27/2026 Hadron2026.h added, pi0, eta, omega, eta' weights at 200 GeV
 //  12/29/2026 phi, J/psi and psi' added to Hadron2026.h, their fit functions to KinematicDistributions.h
+//             rho0 added to Hadron2026.h, p+p and small systems only
 //
 ////// PDG.h ///////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -269,7 +271,7 @@ Description of HELIOS package from header files
 //
 //// Hadron2026.h ////////////////////////////////////////////////////////////////////////////////////////
 //
-// pi0, eta, omega, eta', phi, J/psi and psi' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
+// pi0, eta, omega, rho0, eta', phi, J/psi and psi' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
 //
 // all parameters are in this file, no data files and no other packages are needed
 //
@@ -291,13 +293,14 @@ Description of HELIOS package from header files
 //                                              p+p is the invariant cross section in mb/GeV^2, not a yield
 //                                              no branching ratios included
 //       h.EtaPi0(pt,opt)  h.OmegaPi0(pt,opt)   ratio to the pi0, uncertainty of the ratio only
+//       h.Rho(pt,opt)  h.RhoPi0(pt,opt)        rho0, 1.4 x omega, 30% uncertainty, 0 in A+A
 //       h.PhiPi0(pt,opt)                       ratio to the pi0, uncertainty of the phi only
 //       h.PsipJpsi(pt,opt)                     psi'/J/psi, uncertainty of the ratio only
 //       h.JpsiRAB(pt,opt)                      J/psi nuclear modification factor relative to p+p, 42 mb, uncertainty of R_AB only
 //       h.Weight(ID,pt,opt)                    d2N/dptdy, for particles generated flat in pt, same as HagedornYield()
-//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID, phiID, jpsiID, psipID or particle.ID()
+//                                              ID is the PDG ID: pi0ID, etaID, omegaID, rho0ID, etapID, phiID, jpsiID, psipID or particle.ID()
 //       h.WeightVaried(ID,pt,npi,nratio,nnorm) same, the three parts of the uncertainty are moved separately
-//                                              npi: pi0 spectrum, nratio: eta/pi0 or omega/pi0, nnorm: eta'/eta
+//                                              npi: pi0 spectrum, nratio: eta/pi0, omega/pi0 or rho0/omega, nnorm: eta'/eta
 //                                              phi, J/psi, psi': npi: phi or p+p J/psi, nratio: J/psi R_AB, nnorm: psi'/J/psi
 //       h.RelErr(ID,pt)                        relative uncertainty of the spectrum, all parts in quadrature
 //       h.YieldTF1(name,ID,ptmax,ptmin,opt)    d2N/dptdy as TF1, for example for GetRandom()
@@ -306,7 +309,7 @@ Description of HELIOS package from header files
 //              eta.GenerateP(pt_min,pt_max);
 //              eta.SetWeight(h.Weight(eta.ID(),eta.Pt())/float(nevt));             // upper: h.Weight(eta.ID(),eta.Pt(),1.)
 //
-//   The uncertainty of the pi0 spectrum is common to pi0, eta, omega and eta', the one of eta/pi0 to eta and eta'. To vary the sum of all
+//   The uncertainty of the pi0 spectrum is common to pi0, eta, omega, rho0 and eta', the one of eta/pi0 to eta and eta'. To vary the sum of all
 //   mesons, for example the decay photons, move one part at a time for all of them with WeightVaried and add the changes in quadrature
 //   The phi is independent of the other mesons. The J/psi and psi' have the p+p J/psi and R_AB in common. Vary these two groups separately
 //
@@ -321,6 +324,10 @@ Description of HELIOS package from header files
 //            MB: effective Npart that gives the average of the classes weighted with their pi0 yield, better than 0.3%
 //   omega/pi0  R (1-exp[-(pt/p0)^n]), R = 0.80+-0.08, p0 = 1.59+-0.36 GeV/c, n = 1.51+-0.14, note on omega/pi0
 //            same for all systems
+//   rho0/pi0 1.4 x omega/pi0, p+p, p+A, d+A and 3He+Au, 30% uncertainty of the factor
+//            1.38 +- 0.18 +- 0.19 (normalization) from STAR p+p 5-15 GeV/c, PRL 108, 072302, 1.7 +- 0.3 below 3 GeV/c, PRL 92, 092301
+//            d+Au, PRC 78, 044906: 1.0 to 2.0 depending on pt and centrality, 1.6 to 1.9 in MB, STAR rho0 / pi0 and omega of this file
+//            Cu+Cu, Cu+Au and Au+Au: 0 in all centralities, the rho is regenerated many times and does not belong in the cocktail
 //   eta'     mt scaled from the eta: Etap(pt) = 0.46 Eta(pt'), pt' = sqrt(pt^2 + m_eta'^2 - m_eta^2)
 //            eta'/eta = 0.46+-0.16 at high pt, from eta'/pi0 = 0.225 and eta/pi0 = 0.487
 //            not the ratio of Etap_to_Pi0 and Eta_to_Pi0 in PDG.h, which is 0.51
@@ -356,6 +363,7 @@ Description of HELIOS package from header files
 //
 // 12/27/2026
 // 12/29/2026  phi, J/psi and psi' added
+// 12/29/2026  rho0 added, p+p and small systems only
 //
 //
 //// Particle.h //////////////////////////////////////////////////////////////////////////////////////////////

@@ -1,6 +1,6 @@
 //// Hadron2026.h ////////////////////////////////////////////////////////////////////////////////////////
 //
-// pi0, eta, omega, eta', phi, J/psi and psi' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
+// pi0, eta, omega, rho0, eta', phi, J/psi and psi' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
 //
 // all parameters are in this file, no data files and no other packages are needed
 //
@@ -22,13 +22,14 @@
 //                                              p+p is the invariant cross section in mb/GeV^2, not a yield
 //                                              no branching ratios included
 //       h.EtaPi0(pt,opt)  h.OmegaPi0(pt,opt)   ratio to the pi0, uncertainty of the ratio only
+//       h.Rho(pt,opt)  h.RhoPi0(pt,opt)        rho0, 1.4 x omega, 30% uncertainty, 0 in A+A
 //       h.PhiPi0(pt,opt)                       ratio to the pi0, uncertainty of the phi only
 //       h.PsipJpsi(pt,opt)                     psi'/J/psi, uncertainty of the ratio only
 //       h.JpsiRAB(pt,opt)                      J/psi nuclear modification factor relative to p+p, 42 mb, uncertainty of R_AB only
 //       h.Weight(ID,pt,opt)                    d2N/dptdy, for particles generated flat in pt, same as HagedornYield()
-//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID, phiID, jpsiID, psipID or particle.ID()
+//                                              ID is the PDG ID: pi0ID, etaID, omegaID, rho0ID, etapID, phiID, jpsiID, psipID or particle.ID()
 //       h.WeightVaried(ID,pt,npi,nratio,nnorm) same, the three parts of the uncertainty are moved separately
-//                                              npi: pi0 spectrum, nratio: eta/pi0 or omega/pi0, nnorm: eta'/eta
+//                                              npi: pi0 spectrum, nratio: eta/pi0, omega/pi0 or rho0/omega, nnorm: eta'/eta
 //                                              phi, J/psi, psi': npi: phi or p+p J/psi, nratio: J/psi R_AB, nnorm: psi'/J/psi
 //       h.RelErr(ID,pt)                        relative uncertainty of the spectrum, all parts in quadrature
 //       h.YieldTF1(name,ID,ptmax,ptmin,opt)    d2N/dptdy as TF1, for example for GetRandom()
@@ -37,7 +38,7 @@
 //              eta.GenerateP(pt_min,pt_max);
 //              eta.SetWeight(h.Weight(eta.ID(),eta.Pt())/float(nevt));             // upper: h.Weight(eta.ID(),eta.Pt(),1.)
 //
-//   The uncertainty of the pi0 spectrum is common to pi0, eta, omega and eta', the one of eta/pi0 to eta and eta'. To vary the sum of all
+//   The uncertainty of the pi0 spectrum is common to pi0, eta, omega, rho0 and eta', the one of eta/pi0 to eta and eta'. To vary the sum of all
 //   mesons, for example the decay photons, move one part at a time for all of them with WeightVaried and add the changes in quadrature
 //   The phi is independent of the other mesons. The J/psi and psi' have the p+p J/psi and R_AB in common. Vary these two groups separately
 //
@@ -52,6 +53,10 @@
 //            MB: effective Npart that gives the average of the classes weighted with their pi0 yield, better than 0.3%
 //   omega/pi0  R (1-exp[-(pt/p0)^n]), R = 0.80+-0.08, p0 = 1.59+-0.36 GeV/c, n = 1.51+-0.14, note on omega/pi0
 //            same for all systems
+//   rho0/pi0 1.4 x omega/pi0, p+p, p+A, d+A and 3He+Au, 30% uncertainty of the factor
+//            1.38 +- 0.18 +- 0.19 (normalization) from STAR p+p 5-15 GeV/c, PRL 108, 072302, 1.7 +- 0.3 below 3 GeV/c, PRL 92, 092301
+//            d+Au, PRC 78, 044906: 1.0 to 2.0 depending on pt and centrality, 1.6 to 1.9 in MB, STAR rho0 / pi0 and omega of this file
+//            Cu+Cu, Cu+Au and Au+Au: 0 in all centralities, the rho is regenerated many times and does not belong in the cocktail
 //   eta'     mt scaled from the eta: Etap(pt) = 0.46 Eta(pt'), pt' = sqrt(pt^2 + m_eta'^2 - m_eta^2)
 //            eta'/eta = 0.46+-0.16 at high pt, from eta'/pi0 = 0.225 and eta/pi0 = 0.487
 //            not the ratio of Etap_to_Pi0 and Eta_to_Pi0 in PDG.h, which is 0.51
@@ -87,6 +92,7 @@
 //
 // 12/27/2026
 // 12/29/2026  phi, J/psi and psi' added
+// 12/29/2026  rho0 added, p+p and small systems only
 //
 #ifndef Hadron2026_h
 #define Hadron2026_h
@@ -242,6 +248,7 @@ public:
   double Pi0(double pt, double opt=0) const   { return Vary(Inv(pi0ID,pt),opt*RelErr(pi0ID,pt)); }
   double Eta(double pt, double opt=0) const   { return Vary(Inv(etaID,pt),opt*RelErr(etaID,pt)); }
   double Omega(double pt, double opt=0) const { return Vary(Inv(omegaID,pt),opt*RelErr(omegaID,pt)); }
+  double Rho(double pt, double opt=0) const   { return Vary(Inv(rho0ID,pt),opt*RelErr(rho0ID,pt)); }
   double Etap(double pt, double opt=0) const  { return Vary(Inv(etapID,pt),opt*RelErr(etapID,pt)); }
   double Phi(double pt, double opt=0) const   { return Vary(Inv(phiID,pt),opt*RelErr(phiID,pt)); }
   double Jpsi(double pt, double opt=0) const  { return Vary(Inv(jpsiID,pt),opt*RelErr(jpsiID,pt)); }
@@ -250,6 +257,7 @@ public:
 // ratios to the pi0
   double EtaPi0(double pt, double opt=0) const   { return p ? Vary(EtaPi0_pp(pt)*Rflow(pt),opt*ErrRatio(etaID,pt)) : 0.; }
   double OmegaPi0(double pt, double opt=0) const { return p ? Vary(OmegaPi0_fit(pt),opt*ErrRatio(omegaID,pt)) : 0.; }
+  double RhoPi0(double pt, double opt=0) const   { return p && !AA ? Vary(rhoOmega*OmegaPi0_fit(pt),opt*ErrRatio(rho0ID,pt)) : 0.; }
   double PhiPi0(double pt, double opt=0) const   { double q = Inv(pi0ID,pt); return q>0. ? Vary(Inv(phiID,pt)/q,opt*ErrSpec(phiID,pt)) : 0.; }
 
 // J/psi and psi'
@@ -302,6 +310,7 @@ private:
     }
     if (ID==etaID)   return Inv(pi0ID,pt)*EtaPi0(pt);
     if (ID==omegaID) return Inv(pi0ID,pt)*OmegaPi0(pt);
+    if (ID==rho0ID)  return Inv(pi0ID,pt)*RhoPi0(pt);
     if (ID==etapID)  return 0.46*Inv(etaID,PtEta(pt));
     if (ID==phiID) {
       double x[1] = {pt}, q[6] = {phiMass,v->par[0],v->par[1],v->par[2],v->par[3],v->par[4]};
@@ -339,6 +348,7 @@ private:
       double pp = 0.039+0.063/(1.+pow(pt/3.5,7)), flow = RflowErr(pt);
       return sqrt(pp*pp+flow*flow);
     }
+    if (ID==rho0ID) return 0.30;                                // rho0/omega, STAR and ALICE
     if (ID==omegaID) {                                          // independent errors of R, p0 and n
       if (pt<=0.) return 0.;
       double t  = pow(pt/omegap0,omegan), g = t<1e-8 ? 1. : t/(exp(t)-1.);
@@ -382,6 +392,9 @@ private:
     if (!pp) r *= exp(-pow(v->npart/123.,0.4715));
     return r*BR_jpsi_ee/BR_psip_ee;
   }
+
+// rho0/omega
+  static constexpr double rhoOmega = 1.4;
 
 // omega/pi0
   static constexpr double omegaR = 0.800, omegap0 = 1.589, omegan = 1.514;
