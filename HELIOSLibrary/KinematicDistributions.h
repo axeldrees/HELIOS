@@ -15,6 +15,17 @@
 //       all use mt scaling from pi0: mt = sqrt(pt^2 + m^2 - m_pi0^2)
 //       note: argument order is upper limit before lower limit
 //
+//   TF1 HagedornMtM (name, mass, upperlim, lowerlim, A, a, b, p0, n)          invariant yield 1/pt dN/dpt
+//   TF1 HagedornMtMYield (name, mass, upperlim, lowerlim, A, a, b, p0, n)     yield dN/dpt
+//       Hagedorn function of x = mt - m, no mt scaling from the pi0, for fits to the data of a heavier meson
+//       default parameters for phi in p+p 200, invariant cross section in mb/GeV^2, see Hadron2026.h
+//   TF1 PowerLaw (name, upperlim, lowerlim, A, p0, n)                         invariant yield 1/pt dN/dpt
+//   TF1 PowerLawYield (name, upperlim, lowerlim, A, p0, n)                    yield dN/dpt
+//       A [1+(pt/p0)^2]^-n, default parameters for J/psi in p+p 200, mb/GeV^2, see Hadron2026.h
+//   TF1 Saturation (name, upperlim, lowerlim, R0, R1, p0, n)
+//       R0 + R1 (1-exp[-(pt/p0)^n]), used for omega/pi0 and for the J/psi R_AB in p+A
+//       default parameters for the J/psi R_AB in p+A, d+A and 3He+Au
+//
 //   TF1 PromptPhotonYield(name, upperlim, lowerlim, a=0.0066, b=6.4, c=0.4, n=17.6, s=200.)
 //       Prompt photon function fit from PPG140 fit to pp 200, yield pt*E d3N/dp3, s = sqrt(s) in GeV
 //
@@ -46,6 +57,7 @@
 // Axel Drees  11/17/2022   debug and fix SPS rapidity distributions
 // 12/20/2026  code review: include path of GPRFileNames.h relative, PromptPhotonYield fixed
 //             parameter index (5 -> 4), Eta2Pi graph size, Flat() array size, RapidityToEta in double
+// 12/29/2026  HagedornMtM, PowerLaw and Saturation added, used for phi and J/psi in Hadron2026.h
 //
 
 #ifndef KinDist_h
@@ -181,6 +193,83 @@ TF1 *HagedornErf(const Char_t *name, Double_t mass, Double_t upperlim, Double_t 
     }
 //
 
+
+//*******************************************************************
+//
+// functions fitted directly to the data of heavier mesons, used in Hadron2026.h
+//
+// Hagedorn function of x = mt - m, invariant yield 1/pt dN/dpt, no mt scaling from the pi0
+//
+Double_t Hagedorn_MtM_Func(Double_t *x, Double_t *p) {
+  Double_t pt   = x[0];
+  Double_t mass = p[0];
+  Double_t mtm  = TMath::Sqrt(pt*pt + mass*mass) - mass;
+  Double_t A    = p[1];
+  Double_t a    = p[2];
+  Double_t b    = p[3];
+  Double_t p0   = p[4];
+  Double_t n    = p[5];
+
+  return A*pow(exp(-a*mtm-b*mtm*mtm)+mtm/p0,n);
+}
+Double_t Hagedorn_MtM_Yield_Func(Double_t *x, Double_t *p) { return 2.*TMath::Pi()*x[0]*Hagedorn_MtM_Func(x,p); }
+
+TF1 *HagedornMtM(const Char_t *name, Double_t mass, Double_t upperlim, Double_t lowerlim, Double_t A=0.24628, Double_t a=0.2210, Double_t b=0.0872, Double_t p0=1.1556, Double_t n=-8.3693){
+  TF1 *f = new TF1(name, Hagedorn_MtM_Func, lowerlim, upperlim, 6);
+  f->SetNpx(10000);
+  f->SetParameters(mass, A, a, b, p0, n);
+  f->FixParameter(0,mass);
+  f->SetParNames("mass", "A", "a", "b", "p0", "n");
+  return f;
+}
+
+TF1 *HagedornMtMYield(const Char_t *name, Double_t mass, Double_t upperlim, Double_t lowerlim, Double_t A=0.24628, Double_t a=0.2210, Double_t b=0.0872, Double_t p0=1.1556, Double_t n=-8.3693){
+  TF1 *f = new TF1(name, Hagedorn_MtM_Yield_Func, lowerlim, upperlim, 6);
+  f->SetNpx(10000);
+  f->SetParameters(mass, A, a, b, p0, n);
+  f->FixParameter(0,mass);
+  f->SetParNames("mass", "A", "a", "b", "p0", "n");
+  return f;
+}
+//
+// power law, invariant yield 1/pt dN/dpt
+//
+Double_t PowerLaw_Func(Double_t *x, Double_t *p) {
+  Double_t q = x[0]/p[1];                                       // pt/p0
+  return p[0]*pow(1.+q*q,-p[2]);
+}
+Double_t PowerLaw_Yield_Func(Double_t *x, Double_t *p) { return 2.*TMath::Pi()*x[0]*PowerLaw_Func(x,p); }
+
+TF1 *PowerLaw(const Char_t *name, Double_t upperlim, Double_t lowerlim, Double_t A=8.2331e-5, Double_t p0=3.3669, Double_t n=4.7226){
+  TF1 *f = new TF1(name, PowerLaw_Func, lowerlim, upperlim, 3);
+  f->SetNpx(10000);
+  f->SetParameters(A, p0, n);
+  f->SetParNames("A", "p0", "n");
+  return f;
+}
+
+TF1 *PowerLawYield(const Char_t *name, Double_t upperlim, Double_t lowerlim, Double_t A=8.2331e-5, Double_t p0=3.3669, Double_t n=4.7226){
+  TF1 *f = new TF1(name, PowerLaw_Yield_Func, lowerlim, upperlim, 3);
+  f->SetNpx(10000);
+  f->SetParameters(A, p0, n);
+  f->SetParNames("A", "p0", "n");
+  return f;
+}
+//
+// ratio that rises from R0 at pt = 0 to R0 + R1 at high pt
+//
+Double_t Saturation_Func(Double_t *x, Double_t *p) {
+  if (x[0]<=0.) return p[0];
+  return p[0]+p[1]*(1.-exp(-pow(x[0]/p[2],p[3])));
+}
+
+TF1 *Saturation(const Char_t *name, Double_t upperlim, Double_t lowerlim, Double_t R0=0.696, Double_t R1=0.638, Double_t p0=3.661, Double_t n=3.){
+  TF1 *f = new TF1(name, Saturation_Func, lowerlim, upperlim, 4);
+  f->SetNpx(10000);
+  f->SetParameters(R0, R1, p0, n);
+  f->SetParNames("R0", "R1", "p0", "n");
+  return f;
+}
 
 //*******************************************************************
 //

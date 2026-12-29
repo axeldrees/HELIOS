@@ -37,8 +37,8 @@ Particle generator
 - PDG.h                       Collection of particle properties and constants (masses, widths, PDG IDs,
                               decay lengths, branching ratios, formfactor slopes)
 - KinematicDistributions.h    Collection of kinematic distributions of various particles
-                              (Hagedorn, prompt photons, SPS, GPR parameterizations of pi and eta/pi)
-- Hadron2026.h                pi0, eta, omega, eta' weights with systematic uncertainties at 200 GeV,
+                              (Hagedorn, power law, prompt photons, SPS, GPR parameterizations of pi and eta/pi)
+- Hadron2026.h                pi0, eta, omega, eta', phi, J/psi, psi' weights with systematic uncertainties at 200 GeV,
                               p+p to Au+Au in centrality classes, all parameters are in the file
 - Particle.C, Particle.h      Particle Class - inherets from TLorentzVector,
                               defines, particles and decays, includes 3-momentum generator
@@ -141,6 +141,10 @@ Changes 12/23/2026
 Changes 12/27/2026
 - Hadron2026.h added, fits to the 200 GeV data as weights for pi0, eta, omega and eta'
 
+Changes 12/29/2026
+- Hadron2026.h: phi, J/psi and psi' added, fits to the 200 GeV data, pi0, eta, omega and eta' did not change
+- KinematicDistributions.h: HagedornMtM, PowerLaw and Saturation added, used for the phi and J/psi in Hadron2026.h
+
 The plotting macros use the MyPlot class, this class is not needed to run HELIOS fast simulations.
 It has its own repository https://github.com/axeldrees/MyPlot, which has to be next to HELIOS:
 
@@ -170,6 +174,7 @@ Description of HELIOS package from header files
 //  Axel Drees 11/15/2021
 //  12/20/2026 ROOT includes added so that macros can be compiled with ACLiC (.x macro.C+)
 //  12/27/2026 Hadron2026.h added, pi0, eta, omega, eta' weights at 200 GeV
+//  12/29/2026 phi, J/psi and psi' added to Hadron2026.h, their fit functions to KinematicDistributions.h
 //
 ////// PDG.h ///////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -218,6 +223,17 @@ Description of HELIOS package from header files
 //       all use mt scaling from pi0: mt = sqrt(pt^2 + m^2 - m_pi0^2)
 //       note: argument order is upper limit before lower limit
 //
+//   TF1 HagedornMtM (name, mass, upperlim, lowerlim, A, a, b, p0, n)          invariant yield 1/pt dN/dpt
+//   TF1 HagedornMtMYield (name, mass, upperlim, lowerlim, A, a, b, p0, n)     yield dN/dpt
+//       Hagedorn function of x = mt - m, no mt scaling from the pi0, for fits to the data of a heavier meson
+//       default parameters for phi in p+p 200, invariant cross section in mb/GeV^2, see Hadron2026.h
+//   TF1 PowerLaw (name, upperlim, lowerlim, A, p0, n)                         invariant yield 1/pt dN/dpt
+//   TF1 PowerLawYield (name, upperlim, lowerlim, A, p0, n)                    yield dN/dpt
+//       A [1+(pt/p0)^2]^-n, default parameters for J/psi in p+p 200, mb/GeV^2, see Hadron2026.h
+//   TF1 Saturation (name, upperlim, lowerlim, R0, R1, p0, n)
+//       R0 + R1 (1-exp[-(pt/p0)^n]), used for omega/pi0 and for the J/psi R_AB in p+A
+//       default parameters for the J/psi R_AB in p+A, d+A and 3He+Au
+//
 //   TF1 PromptPhotonYield(name, upperlim, lowerlim, a=0.0066, b=6.4, c=0.4, n=17.6, s=200.)
 //       Prompt photon function fit from PPG140 fit to pp 200, yield pt*E d3N/dp3, s = sqrt(s) in GeV
 //
@@ -249,10 +265,11 @@ Description of HELIOS package from header files
 // Axel Drees  11/17/2022   debug and fix SPS rapidity distributions
 // 12/20/2026  code review: include path of GPRFileNames.h relative, PromptPhotonYield fixed
 //             parameter index (5 -> 4), Eta2Pi graph size, Flat() array size, RapidityToEta in double
+// 12/29/2026  HagedornMtM, PowerLaw and Saturation added, used for phi and J/psi in Hadron2026.h
 //
 //// Hadron2026.h ////////////////////////////////////////////////////////////////////////////////////////
 //
-// pi0, eta, omega and eta' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
+// pi0, eta, omega, eta', phi, J/psi and psi' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
 //
 // all parameters are in this file, no data files and no other packages are needed
 //
@@ -270,13 +287,18 @@ Description of HELIOS package from header files
 //   functions of pt, opt is the number of sigma: 0 central value, +1 upper, -1 lower systematic uncertainty
 //
 //       h.Pi0(pt,opt)                          invariant yield 1/(2 pi pt) d2N/dptdy per event, same as Hagedorn()
-//       h.Eta(pt,opt)  h.Omega(pt,opt)  h.Etap(pt,opt)
+//       h.Eta(pt,opt)  h.Omega(pt,opt)  h.Etap(pt,opt)  h.Phi(pt,opt)  h.Jpsi(pt,opt)  h.Psip(pt,opt)
 //                                              p+p is the invariant cross section in mb/GeV^2, not a yield
+//                                              no branching ratios included
 //       h.EtaPi0(pt,opt)  h.OmegaPi0(pt,opt)   ratio to the pi0, uncertainty of the ratio only
+//       h.PhiPi0(pt,opt)                       ratio to the pi0, uncertainty of the phi only
+//       h.PsipJpsi(pt,opt)                     psi'/J/psi, uncertainty of the ratio only
+//       h.JpsiRAB(pt,opt)                      J/psi nuclear modification factor relative to p+p, 42 mb, uncertainty of R_AB only
 //       h.Weight(ID,pt,opt)                    d2N/dptdy, for particles generated flat in pt, same as HagedornYield()
-//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID or particle.ID()
+//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID, phiID, jpsiID, psipID or particle.ID()
 //       h.WeightVaried(ID,pt,npi,nratio,nnorm) same, the three parts of the uncertainty are moved separately
 //                                              npi: pi0 spectrum, nratio: eta/pi0 or omega/pi0, nnorm: eta'/eta
+//                                              phi, J/psi, psi': npi: phi or p+p J/psi, nratio: J/psi R_AB, nnorm: psi'/J/psi
 //       h.RelErr(ID,pt)                        relative uncertainty of the spectrum, all parts in quadrature
 //       h.YieldTF1(name,ID,ptmax,ptmin,opt)    d2N/dptdy as TF1, for example for GetRandom()
 //
@@ -284,8 +306,9 @@ Description of HELIOS package from header files
 //              eta.GenerateP(pt_min,pt_max);
 //              eta.SetWeight(h.Weight(eta.ID(),eta.Pt())/float(nevt));             // upper: h.Weight(eta.ID(),eta.Pt(),1.)
 //
-//   The uncertainty of the pi0 spectrum is common to all four mesons, the one of eta/pi0 to eta and eta'. To vary the sum of all
+//   The uncertainty of the pi0 spectrum is common to pi0, eta, omega and eta', the one of eta/pi0 to eta and eta'. To vary the sum of all
 //   mesons, for example the decay photons, move one part at a time for all of them with WeightVaried and add the changes in quadrature
+//   The phi is independent of the other mesons. The J/psi and psi' have the p+p J/psi and R_AB in common. Vary these two groups separately
 //
 // parameterizations
 //   pi0      Hagedorn function fit to PHENIX pi0, PHENIX, STAR and BRAHMS charged pions, 12/26/2026, PHENIX sets the scale
@@ -301,10 +324,38 @@ Description of HELIOS package from header files
 //   eta'     mt scaled from the eta: Etap(pt) = 0.46 Eta(pt'), pt' = sqrt(pt^2 + m_eta'^2 - m_eta^2)
 //            eta'/eta = 0.46+-0.16 at high pt, from eta'/pi0 = 0.225 and eta/pi0 = 0.487
 //            not the ratio of Etap_to_Pi0 and Eta_to_Pi0 in PDG.h, which is 0.51
+//   phi      Hagedorn function A [exp(-a x-b x^2) + x/p0]^n, x = mt-m, HagedornMtM, fitted to the phi data of each class
+//            PHENIX and STAR in p+p, p+Al, p+Au, d+Au, 3He+Au, Cu+Cu, Cu+Au and Au+Au. n is taken from the pi0 of the same class
+//            PHENIX sets the scale, STAR constrains the shape with free normalization: x1.25 p+p, x1.3-1.5 d+Au, x1.4-1.75 A+A
+//            classes with data below 0.6 GeV/c (p+p, d+Au, Cu+Cu 0-60%, Au+Au 0-80%): fitted alone
+//            other classes: a and b constrained by all classes, a = 0.147 + 0.081 ln(Npart/2), b = 0.055
+//                           the difference to the fit without this constraint is part of the uncertainty
+//            Au+Au 0-20, 20-40, 40-60: average of the 10% classes. Au+Au 60-70, 70-80: STAR data only, divided by 1.60
+//            classes without data (p+Al 40-60, 60-72, p+Au 40-60, 60-84, Cu+Au 0-10, 10-20, 60-90, Au+Au 80-92):
+//                           shape of the class that contains it, yield scaled with Npart
+//            uncertainty: fit including 10% PHENIX normalization, constraint, and 8% p+p, 15% p+A, d+A, 3He+Au, 23% A+A
+//                           for the difference between PHENIX and STAR. In a table versus pt, constant above 15 GeV/c
+//   J/psi    p+p: dsigma/dy = 0.788 ub, invariant cross section 82.3 nb/GeV^2 [1+(pt/3.367)^2]^-4.723, no branching ratio
+//            PHENIX sets the scale, STAR constrains the shape with free normalization: x0.84, x0.84 and x0.94 for the three sets
+//            includes feed down and B decays, as measured
+//            A+B = Ncoll/42 mb x p+p x R,   R is relative to this p+p curve
+//            p+A, d+A, 3He+Au: R = 0.696 + 0.638 (1-exp[-(pt/3.66)^3]), no centrality dependence within uncertainties,
+//                              from d+Au and p+Au data. Empirical form, same type as omega/pi0. The plateau is not a measured
+//                              feature, the data do not distinguish it from a further rise or a return to 1 at high pt
+//            A+A:              R = exp[-(Npart/241)^0.359] { [1+(pt/3.367)^2]/[1+(pt/3.367/1.019)^2] }^4.723
+//                              from Au+Au and Cu+Cu data
+//            Cu+Au, p+Al, 3He+Au have no mid-rapidity J/psi data here, interpolated, larger uncertainty
+//   psi'     B ratio psi'/J/psi = 1.17% + 2.72% pt^2/(pt^2+1.658^2), PHENIX mid and forward rapidity, high pt constrained by CMS
+//            A+B: times exp[-(Npart/123)^0.47], from PHENIX d+Au and STAR Ru+Ru, Zr+Zr, no pt dependence
+//            there are no Au+Au data at 200 GeV, Npart > 137 is an extrapolation
+//            phi, J/psi and psi' are described in the note on vector mesons, 12/29/2026
 //
 //   lowest pt with pion data: 0.2-0.3 GeV/c for p+p, d+Au, Cu+Cu, Au+Au, 0.5 GeV/c for p+Al, p+Au, 3He+Au, Cu+Au
+//   range of the phi data: 0.1-7 GeV/c for p+p, d+Au, 0.45-7 for Cu+Cu, Au+Au, 1-7 for p+Al, p+Au, 3He+Au, Cu+Au
+//   J/psi 0-13 GeV/c, psi' 0-6 GeV/c
 //
 // 12/27/2026
+// 12/29/2026  phi, J/psi and psi' added
 //
 //
 //// Particle.h //////////////////////////////////////////////////////////////////////////////////////////////

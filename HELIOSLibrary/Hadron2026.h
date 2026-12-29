@@ -1,6 +1,6 @@
 //// Hadron2026.h ////////////////////////////////////////////////////////////////////////////////////////
 //
-// pi0, eta, omega and eta' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
+// pi0, eta, omega, eta', phi, J/psi and psi' spectra at sqrt(s_NN) = 200 GeV with systematic uncertainties, used as weights
 //
 // all parameters are in this file, no data files and no other packages are needed
 //
@@ -18,13 +18,18 @@
 //   functions of pt, opt is the number of sigma: 0 central value, +1 upper, -1 lower systematic uncertainty
 //
 //       h.Pi0(pt,opt)                          invariant yield 1/(2 pi pt) d2N/dptdy per event, same as Hagedorn()
-//       h.Eta(pt,opt)  h.Omega(pt,opt)  h.Etap(pt,opt)
+//       h.Eta(pt,opt)  h.Omega(pt,opt)  h.Etap(pt,opt)  h.Phi(pt,opt)  h.Jpsi(pt,opt)  h.Psip(pt,opt)
 //                                              p+p is the invariant cross section in mb/GeV^2, not a yield
+//                                              no branching ratios included
 //       h.EtaPi0(pt,opt)  h.OmegaPi0(pt,opt)   ratio to the pi0, uncertainty of the ratio only
+//       h.PhiPi0(pt,opt)                       ratio to the pi0, uncertainty of the phi only
+//       h.PsipJpsi(pt,opt)                     psi'/J/psi, uncertainty of the ratio only
+//       h.JpsiRAB(pt,opt)                      J/psi nuclear modification factor relative to p+p, 42 mb, uncertainty of R_AB only
 //       h.Weight(ID,pt,opt)                    d2N/dptdy, for particles generated flat in pt, same as HagedornYield()
-//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID or particle.ID()
+//                                              ID is the PDG ID: pi0ID, etaID, omegaID, etapID, phiID, jpsiID, psipID or particle.ID()
 //       h.WeightVaried(ID,pt,npi,nratio,nnorm) same, the three parts of the uncertainty are moved separately
 //                                              npi: pi0 spectrum, nratio: eta/pi0 or omega/pi0, nnorm: eta'/eta
+//                                              phi, J/psi, psi': npi: phi or p+p J/psi, nratio: J/psi R_AB, nnorm: psi'/J/psi
 //       h.RelErr(ID,pt)                        relative uncertainty of the spectrum, all parts in quadrature
 //       h.YieldTF1(name,ID,ptmax,ptmin,opt)    d2N/dptdy as TF1, for example for GetRandom()
 //
@@ -32,8 +37,9 @@
 //              eta.GenerateP(pt_min,pt_max);
 //              eta.SetWeight(h.Weight(eta.ID(),eta.Pt())/float(nevt));             // upper: h.Weight(eta.ID(),eta.Pt(),1.)
 //
-//   The uncertainty of the pi0 spectrum is common to all four mesons, the one of eta/pi0 to eta and eta'. To vary the sum of all
+//   The uncertainty of the pi0 spectrum is common to pi0, eta, omega and eta', the one of eta/pi0 to eta and eta'. To vary the sum of all
 //   mesons, for example the decay photons, move one part at a time for all of them with WeightVaried and add the changes in quadrature
+//   The phi is independent of the other mesons. The J/psi and psi' have the p+p J/psi and R_AB in common. Vary these two groups separately
 //
 // parameterizations
 //   pi0      Hagedorn function fit to PHENIX pi0, PHENIX, STAR and BRAHMS charged pions, 12/26/2026, PHENIX sets the scale
@@ -49,10 +55,38 @@
 //   eta'     mt scaled from the eta: Etap(pt) = 0.46 Eta(pt'), pt' = sqrt(pt^2 + m_eta'^2 - m_eta^2)
 //            eta'/eta = 0.46+-0.16 at high pt, from eta'/pi0 = 0.225 and eta/pi0 = 0.487
 //            not the ratio of Etap_to_Pi0 and Eta_to_Pi0 in PDG.h, which is 0.51
+//   phi      Hagedorn function A [exp(-a x-b x^2) + x/p0]^n, x = mt-m, HagedornMtM, fitted to the phi data of each class
+//            PHENIX and STAR in p+p, p+Al, p+Au, d+Au, 3He+Au, Cu+Cu, Cu+Au and Au+Au. n is taken from the pi0 of the same class
+//            PHENIX sets the scale, STAR constrains the shape with free normalization: x1.25 p+p, x1.3-1.5 d+Au, x1.4-1.75 A+A
+//            classes with data below 0.6 GeV/c (p+p, d+Au, Cu+Cu 0-60%, Au+Au 0-80%): fitted alone
+//            other classes: a and b constrained by all classes, a = 0.147 + 0.081 ln(Npart/2), b = 0.055
+//                           the difference to the fit without this constraint is part of the uncertainty
+//            Au+Au 0-20, 20-40, 40-60: average of the 10% classes. Au+Au 60-70, 70-80: STAR data only, divided by 1.60
+//            classes without data (p+Al 40-60, 60-72, p+Au 40-60, 60-84, Cu+Au 0-10, 10-20, 60-90, Au+Au 80-92):
+//                           shape of the class that contains it, yield scaled with Npart
+//            uncertainty: fit including 10% PHENIX normalization, constraint, and 8% p+p, 15% p+A, d+A, 3He+Au, 23% A+A
+//                           for the difference between PHENIX and STAR. In a table versus pt, constant above 15 GeV/c
+//   J/psi    p+p: dsigma/dy = 0.788 ub, invariant cross section 82.3 nb/GeV^2 [1+(pt/3.367)^2]^-4.723, no branching ratio
+//            PHENIX sets the scale, STAR constrains the shape with free normalization: x0.84, x0.84 and x0.94 for the three sets
+//            includes feed down and B decays, as measured
+//            A+B = Ncoll/42 mb x p+p x R,   R is relative to this p+p curve
+//            p+A, d+A, 3He+Au: R = 0.696 + 0.638 (1-exp[-(pt/3.66)^3]), no centrality dependence within uncertainties,
+//                              from d+Au and p+Au data. Empirical form, same type as omega/pi0. The plateau is not a measured
+//                              feature, the data do not distinguish it from a further rise or a return to 1 at high pt
+//            A+A:              R = exp[-(Npart/241)^0.359] { [1+(pt/3.367)^2]/[1+(pt/3.367/1.019)^2] }^4.723
+//                              from Au+Au and Cu+Cu data
+//            Cu+Au, p+Al, 3He+Au have no mid-rapidity J/psi data here, interpolated, larger uncertainty
+//   psi'     B ratio psi'/J/psi = 1.17% + 2.72% pt^2/(pt^2+1.658^2), PHENIX mid and forward rapidity, high pt constrained by CMS
+//            A+B: times exp[-(Npart/123)^0.47], from PHENIX d+Au and STAR Ru+Ru, Zr+Zr, no pt dependence
+//            there are no Au+Au data at 200 GeV, Npart > 137 is an extrapolation
+//            phi, J/psi and psi' are described in the note on vector mesons, 12/29/2026
 //
 //   lowest pt with pion data: 0.2-0.3 GeV/c for p+p, d+Au, Cu+Cu, Au+Au, 0.5 GeV/c for p+Al, p+Au, 3He+Au, Cu+Au
+//   range of the phi data: 0.1-7 GeV/c for p+p, d+Au, 0.45-7 for Cu+Cu, Au+Au, 1-7 for p+Al, p+Au, 3He+Au, Cu+Au
+//   J/psi 0-13 GeV/c, psi' 0-6 GeV/c
 //
 // 12/27/2026
+// 12/29/2026  phi, J/psi and psi' added
 //
 #ifndef Hadron2026_h
 #define Hadron2026_h
@@ -127,13 +161,77 @@ const Hadron2026_Par Hadron2026_table[] = {
 };
 const int Hadron2026_n = sizeof(Hadron2026_table)/sizeof(Hadron2026_table[0]);
 
+const int Hadron2026_nptphi = 11;                               // pt in GeV/c for the uncertainty of the phi
+const double Hadron2026_ptphi[Hadron2026_nptphi] = {0,0.3,0.6,1,1.5,2,3,5,7,10,15};
+
+struct Hadron2026_VMPar {                                       // phi, J/psi and psi'
+  const char *sys, *cent;                                       // system and centrality, same order as Hadron2026_table
+  double ncoll, npart;                                          // for the J/psi and psi'
+  double par[5];                                                // phi: A, a, b, p0, n of the Hagedorn function versus mt-m
+  double err[Hadron2026_nptphi];                                // relative uncertainty of the phi at Hadron2026_ptphi
+};
+
+const Hadron2026_VMPar Hadron2026_vmtable[Hadron2026_n] = {
+//   system  cent.    Ncoll  Npart   A          a        b         p0       n        relative uncertainty
+    {"pp",   "MB",      1.0,   2.0, {  0.24628,  0.2210,  0.0872,  1.1556, -8.3693}, {.16,.15,.13,.12,.12,.12,.12,.15,.20,.22,.22}},
+    {"pAl",  "MB",      2.1,   3.1, { 0.014275,  0.1907,  0.0551,  1.1932, -8.2360}, {.43,.41,.36,.29,.23,.21,.20,.32,.40,.42,.42}},
+    {"pAl",  "0-20",    3.4,   4.4, { 0.016351,  0.2126,  0.0550,  1.2624, -8.3092}, {.62,.59,.51,.40,.29,.22,.29,.57,.67,.69,.69}},
+    {"pAl",  "20-40",   2.3,   3.3, { 0.020856,  0.1892,  0.0550,  1.1284, -8.1159}, {.98,.93,.79,.52,.27,.23,.29,.66,.77,.80,.80}},
+    {"pAl",  "40-60",   1.8,   2.8, { 0.013105,  0.1701,  0.0550,  1.1785, -8.1367}, {.89,.84,.70,.48,.30,.25,.30,.64,.76,.79,.79}},
+    {"pAl",  "60-72",   1.3,   2.3, { 0.010765,  0.1701,  0.0550,  1.1785, -8.1367}, {.89,.84,.70,.48,.30,.25,.30,.64,.76,.79,.79}},
+    {"pAu",  "MB",      4.7,   5.7, { 0.027653,  0.2246,  0.0560,  1.2354, -8.4486}, {.23,.22,.21,.19,.18,.18,.18,.19,.21,.22,.22}},
+    {"pAu",  "0-20",    8.2,   9.2, {  0.03429,  0.2517,  0.0550,  1.3300, -8.5346}, {.38,.35,.30,.23,.19,.19,.19,.22,.26,.28,.28}},
+    {"pAu",  "20-40",   6.1,   7.1, { 0.026095,  0.2305,  0.0550,  1.2934, -8.4502}, {.46,.43,.35,.25,.19,.19,.19,.25,.33,.36,.36}},
+    {"pAu",  "40-60",   4.4,   5.4, { 0.016158,  0.2031,  0.0550,  1.2692, -8.2923}, {.34,.32,.29,.24,.22,.21,.21,.24,.27,.28,.28}},
+    {"pAu",  "60-84",   2.6,   3.6, { 0.010772,  0.2031,  0.0550,  1.2692, -8.2923}, {.34,.32,.29,.24,.22,.21,.21,.24,.27,.28,.28}},
+    {"dAu",  "MB",      7.6,   8.5, { 0.021386,  0.3041,  0.0170,  1.4073, -8.5137}, {.21,.20,.18,.18,.17,.17,.17,.18,.25,.35,.39}},
+    {"dAu",  "0-20",   15.1,  15.3, { 0.033114,  0.3497,  0.0390,  1.4098, -8.6582}, {.23,.22,.19,.18,.18,.17,.18,.19,.26,.31,.32}},
+    {"dAu",  "20-40",  10.2,  11.1, { 0.024824,  0.3334,  0.0118,  1.4012, -8.4558}, {.22,.21,.19,.18,.18,.17,.17,.19,.27,.40,.46}},
+    {"dAu",  "40-60",   6.6,   7.8, { 0.024909,  0.2065,  0.0733,  1.2586, -8.3138}, {.27,.25,.21,.18,.18,.18,.18,.21,.29,.33,.33}},
+    {"dAu",  "60-88",   3.2,   4.3, { 0.020861,  0.2240,  0.0717,  1.0979, -8.2059}, {.28,.25,.21,.19,.18,.18,.18,.23,.35,.39,.40}},
+    {"HeAu", "MB",     10.4,  11.4, { 0.048155,  0.2390,  0.0509,  1.2261, -8.3456}, {.25,.24,.22,.19,.18,.18,.18,.19,.21,.21,.21}},
+    {"HeAu", "0-20",   22.3,  21.1, { 0.090999,  0.2887,  0.0550,  1.2305, -8.3779}, {.36,.34,.28,.22,.19,.18,.18,.21,.25,.26,.26}},
+    {"HeAu", "20-40",  14.8,  15.4, { 0.067903,  0.2809,  0.0550,  1.2081, -8.2649}, {.35,.32,.28,.22,.19,.18,.18,.21,.24,.25,.25}},
+    {"HeAu", "40-60",   8.4,   9.5, { 0.069134,  0.2315,  0.0550,  1.1080, -8.1572}, {.48,.44,.35,.24,.19,.18,.18,.26,.36,.39,.39}},
+    {"HeAu", "60-88",   3.4,   4.6, { 0.017907,  0.2040,  0.0550,  1.1854, -8.0951}, {.30,.29,.25,.21,.19,.18,.18,.20,.23,.24,.24}},
+    {"CuCu", "MB",     52.0,  63.0, {  0.19205,  0.4240,  0.0551,  1.1398, -8.0117}, {.34,.33,.30,.27,.26,.26,.26,.26,.27,.27,.27}},
+    {"CuCu", "0-10",  182.7,  98.2, {  0.50785,  0.5194,  0.0460,  1.1362, -7.9738}, {.30,.29,.27,.26,.26,.26,.26,.28,.31,.32,.32}},
+    {"CuCu", "10-20", 121.1,  73.6, {  0.45777,  0.4313,  0.0470,  1.1464, -8.0655}, {.28,.28,.27,.26,.26,.26,.26,.27,.30,.32,.32}},
+    {"CuCu", "20-40",  61.6,  45.1, {     0.24,  0.3975,  0.0427,  1.1657, -8.0759}, {.30,.29,.27,.26,.26,.26,.26,.27,.31,.34,.34}},
+    {"CuCu", "40-60",  22.1,  21.0, { 0.097225,  0.3121,  0.0377,  1.2506, -8.4702}, {.33,.31,.28,.26,.26,.26,.26,.28,.36,.43,.43}},
+    {"CuAu", "MB",    108.0, 104.0, {  0.31856,  0.4552,  0.0547,  1.1489, -8.0667}, {.35,.34,.31,.27,.26,.26,.26,.26,.26,.26,.26}},
+    {"CuAu", "0-10",  370.0, 177.2, {   1.0074,  0.5029,  0.0550,  1.1226, -8.1039}, {.37,.36,.33,.30,.28,.28,.28,.28,.28,.28,.28}},
+    {"CuAu", "0-20",  313.0, 154.8, {  0.88006,  0.5029,  0.0550,  1.1226, -8.1039}, {.36,.35,.32,.28,.26,.26,.26,.26,.26,.26,.26}},
+    {"CuAu", "10-20", 252.0, 132.4, {  0.75271,  0.5029,  0.0550,  1.1226, -8.1039}, {.37,.36,.33,.30,.28,.28,.28,.28,.28,.28,.28}},
+    {"CuAu", "20-40", 129.0,  80.4, {  0.38643,  0.4583,  0.0550,  1.1549, -8.0592}, {.38,.36,.33,.28,.26,.26,.26,.26,.26,.26,.26}},
+    {"CuAu", "40-60",  41.8,  34.9, {  0.20379,  0.3833,  0.0550,  1.1314, -8.1010}, {.33,.32,.30,.27,.26,.26,.26,.26,.27,.27,.27}},
+    {"CuAu", "60-90",   7.6,   9.1, { 0.045642,  0.2996,  0.0550,  1.1530, -8.2131}, {.37,.36,.33,.30,.28,.28,.28,.28,.29,.30,.30}}, // Ncoll estimated from 60-80%
+    {"AuAu", "MB",    257.8, 194.5, {  0.34879,  0.5072,  0.0550,  1.2567, -8.2973}, {.53,.50,.43,.34,.28,.26,.26,.26,.26,.26,.26}},
+    {"AuAu", "0-20",  779.0, 281.0, {     1.09,  0.5357,  0.0646,  1.2094, -8.2849}, {.30,.29,.28,.27,.27,.27,.27,.28,.30,.31,.32}},
+    {"AuAu", "20-40", 296.8, 141.5, {  0.46163,  0.4944,  0.0567,  1.2647, -8.2179}, {.29,.29,.27,.27,.27,.26,.26,.27,.29,.30,.30}},
+    {"AuAu", "40-60",  90.7,  61.6, {  0.26353,  0.3906,  0.1071,  1.1834, -8.1845}, {.30,.29,.27,.27,.27,.26,.26,.27,.29,.29,.29}},
+    {"AuAu", "60-92",  14.5,  14.7, { 0.058475,  0.3253,  0.0550,  1.2025, -8.2384}, {.67,.64,.55,.41,.29,.27,.27,.27,.30,.31,.31}},
+    {"AuAu", "0-10",  955.4, 325.8, {   1.4059,  0.5063,  0.0960,  1.1786, -8.3277}, {.31,.30,.28,.27,.27,.27,.27,.28,.29,.29,.29}},
+    {"AuAu", "10-20", 602.6, 236.1, {  0.78395,  0.5657,  0.0203,  1.2747, -8.3198}, {.30,.29,.27,.27,.27,.26,.26,.27,.31,.34,.34}},
+    {"AuAu", "20-30", 373.8, 166.6, {  0.50097,  0.5035,  0.0474,  1.2912, -8.2408}, {.29,.29,.27,.27,.27,.26,.26,.27,.29,.30,.30}},
+    {"AuAu", "30-40", 219.8, 114.2, {  0.42317,  0.4826,  0.0696,  1.2302, -8.1929}, {.29,.29,.27,.27,.26,.26,.26,.27,.29,.30,.30}},
+    {"AuAu", "40-50", 120.3,  74.4, {  0.34382,  0.4161,  0.1043,  1.1775, -8.1949}, {.29,.29,.27,.27,.26,.26,.26,.27,.29,.29,.29}},
+    {"AuAu", "50-60",  61.0,  45.5, {  0.18352,  0.3395,  0.1162,  1.1929, -8.1642}, {.30,.29,.28,.27,.27,.26,.26,.27,.29,.29,.29}},
+    {"AuAu", "60-70",  28.5,  25.7, { 0.091404,  0.4245,  0.0083,  1.2454, -8.1057}, {.29,.28,.26,.26,.26,.26,.27,.37,.64,.90,1.00}},
+    {"AuAu", "70-80",  12.4,  13.4, { 0.055023,  0.3557,  0.0867,  1.1178, -8.2515}, {.32,.30,.27,.26,.26,.26,.27,.45,.59,.62,.62}},
+    {"AuAu", "80-92",   4.9,   6.3, { 0.025061,  0.3253,  0.0550,  1.2025, -8.2384}, {.68,.64,.56,.43,.31,.28,.29,.29,.32,.32,.32}}
+};
+
 class Hadron2026 {
 
 public:
 
   Hadron2026(TString sys, TString cent="MB"){
     cent.ReplaceAll("%","");
-    for (int i=0; i<Hadron2026_n; i++) if (sys==Hadron2026_table[i].sys && cent==Hadron2026_table[i].cent) p = &Hadron2026_table[i];
+    for (int i=0; i<Hadron2026_n; i++) if (sys==Hadron2026_table[i].sys && cent==Hadron2026_table[i].cent) { p = &Hadron2026_table[i]; v = &Hadron2026_vmtable[i]; }
+    pp = sys=="pp";
+    AA = sys=="AuAu" || sys=="CuCu" || sys=="CuAu";
+    nojpsi = sys=="CuAu" || sys=="pAl" || sys=="HeAu";          // no mid-rapidity J/psi data
     if (p) return;
     std::cout << "ERROR Hadron2026: " << sys << " " << cent << " is not defined, all weights are 0. Defined are" << std::endl;
     for (int i=0; i<Hadron2026_n; i++) std::cout << "   " << Hadron2026_table[i].sys << " " << Hadron2026_table[i].cent << std::endl;
@@ -145,24 +243,32 @@ public:
   double Eta(double pt, double opt=0) const   { return Vary(Inv(etaID,pt),opt*RelErr(etaID,pt)); }
   double Omega(double pt, double opt=0) const { return Vary(Inv(omegaID,pt),opt*RelErr(omegaID,pt)); }
   double Etap(double pt, double opt=0) const  { return Vary(Inv(etapID,pt),opt*RelErr(etapID,pt)); }
+  double Phi(double pt, double opt=0) const   { return Vary(Inv(phiID,pt),opt*RelErr(phiID,pt)); }
+  double Jpsi(double pt, double opt=0) const  { return Vary(Inv(jpsiID,pt),opt*RelErr(jpsiID,pt)); }
+  double Psip(double pt, double opt=0) const  { return Vary(Inv(psipID,pt),opt*RelErr(psipID,pt)); }
 
 // ratios to the pi0
   double EtaPi0(double pt, double opt=0) const   { return p ? Vary(EtaPi0_pp(pt)*Rflow(pt),opt*ErrRatio(etaID,pt)) : 0.; }
   double OmegaPi0(double pt, double opt=0) const { return p ? Vary(OmegaPi0_fit(pt),opt*ErrRatio(omegaID,pt)) : 0.; }
+  double PhiPi0(double pt, double opt=0) const   { double q = Inv(pi0ID,pt); return q>0. ? Vary(Inv(phiID,pt)/q,opt*ErrSpec(phiID,pt)) : 0.; }
+
+// J/psi and psi'
+  double PsipJpsi(double pt, double opt=0) const { return p ? Vary(PsipJpsi_fit(pt),opt*ErrNorm(psipID,pt)) : 0.; }
+  double JpsiRAB(double pt, double opt=0) const  { return p ? Vary(RAB(pt),opt*ErrRatio(jpsiID,pt)) : 0.; }
 
 // yields d2N/dptdy, for particles generated flat in pt
   double Weight(int ID, double pt, double opt=0) const {
     return 2.*TMath::Pi()*pt*Vary(Inv(ID,pt),opt*RelErr(ID,pt));
   }
   double WeightVaried(int ID, double pt, double npi, double nratio, double nnorm=0) const {
-    double v = Vary(Inv(ID,pt),npi*ErrPi0(ID,pt));
-    v = Vary(v,nratio*ErrRatio(ID,pt));
-    return 2.*TMath::Pi()*pt*Vary(v,nnorm*ErrNorm(ID));
+    double w = Vary(Inv(ID,pt),npi*ErrSpec(ID,pt));
+    w = Vary(w,nratio*ErrRatio(ID,pt));
+    return 2.*TMath::Pi()*pt*Vary(w,nnorm*ErrNorm(ID,pt));
   }
 
 // relative uncertainty of the spectrum
   double RelErr(int ID, double pt) const {
-    double e1 = ErrPi0(ID,pt), e2 = ErrRatio(ID,pt), e3 = ErrNorm(ID);
+    double e1 = ErrSpec(ID,pt), e2 = ErrRatio(ID,pt), e3 = ErrNorm(ID,pt);
     return sqrt(e1*e1+e2*e2+e3*e3);
   }
 
@@ -178,6 +284,8 @@ public:
 private:
 
   const Hadron2026_Par *p = 0;
+  const Hadron2026_VMPar *v = 0;
+  bool pp = false, AA = false, nojpsi = false;
 
   static double Vary(double v, double rel) { return v*TMath::Max(0.,1.+rel); }           // not below 0
 
@@ -195,13 +303,28 @@ private:
     if (ID==etaID)   return Inv(pi0ID,pt)*EtaPi0(pt);
     if (ID==omegaID) return Inv(pi0ID,pt)*OmegaPi0(pt);
     if (ID==etapID)  return 0.46*Inv(etaID,PtEta(pt));
+    if (ID==phiID) {
+      double x[1] = {pt}, q[6] = {phiMass,v->par[0],v->par[1],v->par[2],v->par[3],v->par[4]};
+      return Hagedorn_MtM_Func(x,q);
+    }
+    if (ID==jpsiID) {                                           // p+p cross section in mb, branching ratio divided out
+      double x[1] = {pt}, q[3] = {4.916e-6/BR_jpsi_ee,jpsip0,jpsin};
+      return PowerLaw_Func(x,q)*(pp ? 1. : v->ncoll/42.*RAB(pt));
+    }
+    if (ID==psipID)  return Inv(jpsiID,pt)*PsipJpsi_fit(pt);
     std::cout << "ERROR Hadron2026: no weight for PDG ID " << ID << std::endl;
     return 0.;
   }
 
-// relative uncertainties: pi0 spectrum, ratio to the pi0, normalization of the eta'
-  double ErrPi0(int ID, double pt) const {
+// relative uncertainties, light mesons: pi0 spectrum, ratio to the pi0, normalization of the eta'
+//                         phi: spectrum.   J/psi and psi': p+p J/psi spectrum, R_AB, psi'/J/psi
+  double ErrSpec(int ID, double pt) const {
     if (!p) return 0.;
+    if (ID==phiID) return Linear(pt,Hadron2026_nptphi,Hadron2026_ptphi,v->err);
+    if (ID==jpsiID || ID==psipID) {                             // 10% PHENIX normalization, fit and form
+      const double x[7] = {0.,1.,6.,8.,10.,14.,20.}, e[7] = {0.13,0.11,0.12,0.125,0.14,0.21,0.36};
+      return Linear(pt,7,x,e);
+    }
     if (ID==etapID) pt = PtEta(pt);
     if (pt<=Hadron2026_pt[0]) return p->err[0];
     for (int i=1; i<Hadron2026_npt; i++) if (pt<Hadron2026_pt[i]) {
@@ -222,9 +345,43 @@ private:
       double eR = 0.08/omegaR, ep = omegan*g*0.36/omegap0, en = g*log(pt/omegap0)*0.14;
       return sqrt(eR*eR+ep*ep+en*en);
     }
+    if (ID==jpsiID || ID==psipID) {                             // fit, Ncoll and scatter of the data
+      if (!p || pp) return 0.;
+      if (nojpsi) return 0.20;
+      if (!AA) return 0.10;
+      return v->npart<20. ? 0.20 : v->npart>250. ? 0.15 : 0.12;
+    }
     return 0.;
   }
-  static double ErrNorm(int ID) { return ID==etapID ? 0.16/0.46 : 0.; }
+  double ErrNorm(int ID, double pt) const {
+    if (ID==etapID) return 0.16/0.46;
+    if (ID==psipID && p) {                                      // ratio in p+p, suppression in A+B
+      double fit = 0.34/(1.+pow(pt/0.65,2)), form = 0.15, s = pp ? 0. : 0.15+0.0022*v->npart;
+      return sqrt(fit*fit+form*form+s*s);
+    }
+    return 0.;
+  }
+// table versus pt, linear interpolation, constant above the last point
+  static double Linear(double pt, int n, const double *x, const double *e) {
+    if (pt>=x[n-1]) return e[n-1];
+    int i = 1; while (pt>=x[i]) i++;
+    return e[i-1]+(e[i]-e[i-1])*(pt-x[i-1])/(x[i]-x[i-1]);
+  }
+
+// J/psi: p+p shape and nuclear modification, psi'/J/psi without branching ratios
+  static constexpr double jpsip0 = 3.3669, jpsin = 4.7226;
+  double RAB(double pt) const {
+    if (pp) return 1.;
+    double x[1] = {pt};
+    if (!AA) { double q[4] = {0.696,0.638,3.661,3.}; return Saturation_Func(x,q); }
+    double q1[3] = {1.,jpsip0,jpsin}, q2[3] = {1.,jpsip0*1.01905,jpsin};                 // broadening of the p+p spectrum
+    return exp(-pow(v->npart/240.9,0.3590))*PowerLaw_Func(x,q2)/PowerLaw_Func(x,q1);
+  }
+  double PsipJpsi_fit(double pt) const {
+    double r = 0.0117+0.0272*pt*pt/(pt*pt+1.658*1.658);
+    if (!pp) r *= exp(-pow(v->npart/123.,0.4715));
+    return r*BR_jpsi_ee/BR_psip_ee;
+  }
 
 // omega/pi0
   static constexpr double omegaR = 0.800, omegap0 = 1.589, omegan = 1.514;

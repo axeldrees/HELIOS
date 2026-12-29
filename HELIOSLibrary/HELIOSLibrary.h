@@ -14,6 +14,7 @@
 //  Axel Drees 11/15/2021
 //  12/20/2026 ROOT includes added so that macros can be compiled with ACLiC (.x macro.C+)
 //  12/27/2026 Hadron2026.h added, pi0, eta, omega, eta' weights at 200 GeV
+//  12/29/2026 phi, J/psi and psi' added to Hadron2026.h, their fit functions to KinematicDistributions.h
 //
 
 #ifndef HELIOSLibrary_h
