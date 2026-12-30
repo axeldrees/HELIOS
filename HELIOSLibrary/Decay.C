@@ -14,6 +14,7 @@
 //            daughter masses from DaughterMass[] (nominal); they were taken from the previous decay's
 //            boosted 4 vectors, so rounding errors accumulated over millions of decays and m_e could
 //            collapse to ~0
+// 12/30/2026 etap->rho0g: rho0 mass sampled from f_etapRho0g, was fixed to rho0Mass
 //
 //
 //
@@ -55,6 +56,7 @@ void Decay::GenerateDecay(){
       parent = Parent;
     }
     daughter1.SetPtEtaPhiM(0.,0.,0.,DaughterMass[0]);
+    if (DecayName == "etap->rho0g") daughter1.SetPtEtaPhiM(0.,0.,0.,GetMassFunction()->GetRandom());  // rho0 line shape
     daughter2.SetPtEtaPhiM(0.,0.,0.,DaughterMass[1]);
     TwoBodyDecay(parent,daughter1,daughter2);
     Daughter[0] = daughter1;
@@ -366,7 +368,7 @@ void Decay::SetMassDistributions(){
       MassFunction = new TF1(DecayName,f_etapDalitz2,2.*muMass,etapMass);
 
   } else if (DecayName == "etap->rho0g") {
-      MassFunction = new TF1(DecayName,f_etapRho0g,2.*eMass,etapMass);
+      MassFunction = new TF1(DecayName,f_etapRho0g,2.*piMass,etapMass);
 
   } else if (DecayName == "omega->pi0ee") {
       MassFunction = new TF1(DecayName,f_omegaDalitz,2.*eMass,omegaMass-pi0Mass);

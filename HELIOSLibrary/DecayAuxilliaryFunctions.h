@@ -22,6 +22,10 @@
 // f_rho0mm
 // f_phimm
 //
+// mass distribution of the rho0 in eta' -> rho0 gamma:
+//
+// f_etapRho0g
+//
 // Support functions:
 // 
 // KrollWada:        is a generalized Kroll Wada Function for p -> o e+e-, where p is the parent 
@@ -43,6 +47,13 @@
 //
 // rho0 line shape:  GounarisSakurai x (m T)^3/2 exp(-m/T), T = T_rho0_ll (NA60)
 //
+// eta' -> rho0 gamma: vacuum line shape of rho -> pi+pi-, the eta' decays outside of the medium
+//                   dGamma/dm = k^3 q^3 / ((m0^2-m^2)^2 + m0^2 Gamma(m)^2), 2 m_pi < m < m_eta'
+//                   k = (m_eta'^2-m^2)/(2 m_eta') photon and q = sqrt(m^2/4-m_pi^2) pion momentum
+//                   no Boltzmann factor, rho-omega interference and box anomaly are not included
+//                   e+e- pairs from this decay are part of eta' -> gamma e+e- (f_etapDalitz, formfactor
+//                   with the rho pole). Do not add rho0 -> ee for the rho0 from this decay
+//
 // all distributions are used as shapes only, normalization is arbitrary
 //
 // Axel Drees 8/30/2021
@@ -54,6 +65,7 @@
 //            12/20/2026 mass dependent width now uses the hadronic decay threshold (pi for rho, K for phi)
 //            instead of the lepton mass, pipi phase space factor only for rho (was applied to omega
 //            and phi with m_pi0), pi0 formfactor slope from PDG (see PDG.h)
+// 12/30/2026 f_etapRho0g added, returned 0 before
 //
 #ifndef Aux_h
 #define Aux_h
@@ -224,9 +236,13 @@ double f_phimm(Double_t *x, Double_t *p) {
   Double_t y = GounarisSakurai(x[0],phiMass,phiWidth,muMass,KMass);
   return y; 
 }
+// rho0 mass in eta' -> rho0 gamma, vacuum line shape of rho -> pi+pi- times photon phase space k^3
 double f_etapRho0g(Double_t *x, Double_t *p) {
-  Double_t y = 0;
-  return y;
+  Double_t m=x[0];
+  if (m >= etapMass) return 0.;
+  Double_t k = (etapMass*etapMass-m*m)/2./etapMass;                  // photon momentum in eta' rest frame
+  Double_t y = pow(k*m,3.) * GounarisSakurai(m,rho0Mass,rho0Width,0.,piMass,true);  // m^3 (1-4 m_pi^2/m^2)^3/2 = 8 q^3
+  return y; 
 }
 
 

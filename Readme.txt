@@ -146,6 +146,9 @@ Changes 12/29/2026
 - KinematicDistributions.h: HagedornMtM, PowerLaw and Saturation added, used for the phi and J/psi in Hadron2026.h
 - Hadron2026.h: rho0 added for p+p, p+A, d+A and 3He+Au, 1.4 x omega, 0 in Cu+Cu, Cu+Au and Au+Au
 
+Changes 12/30/2026
+- etap->rho0g uses the vacuum line shape of the rho0 with photon phase space, the rho0 mass was fixed before
+
 The plotting macros use the MyPlot class, this class is not needed to run HELIOS fast simulations.
 It has its own repository https://github.com/axeldrees/MyPlot, which has to be next to HELIOS:
 
@@ -484,6 +487,7 @@ Description of HELIOS package from header files
 //     "TwoBody"    two body decay, isotropic in rest frame of parent
 //                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
 //                  (finite width), for all other decays the parent mass is used
+//                  for etap->rho0g the mass of the rho0 is sampled from a TF1
 //     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
 //                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon,
 //                  theta in helicity frame (lepton vs pair direction in the parent rest frame)
@@ -523,6 +527,7 @@ Description of HELIOS package from header files
 //                initialize loop index in = operator
 //  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
 //  12/20/2026    mass distribution TF1 pointer cached (GetMassFunction), shared random generator
+//  12/30/2026    etap->rho0g with rho0 line shape, was fixed rho0 mass
 //
 ////// DecayAuxilliaryFunctions.h ///////////////////////////////////////////////////////////////////////////////////////
 //
@@ -548,6 +553,10 @@ Description of HELIOS package from header files
 // f_rho0mm
 // f_phimm
 //
+// mass distribution of the rho0 in eta' -> rho0 gamma:
+//
+// f_etapRho0g
+//
 // Support functions:
 // 
 // KrollWada:        is a generalized Kroll Wada Function for p -> o e+e-, where p is the parent 
@@ -569,6 +578,13 @@ Description of HELIOS package from header files
 //
 // rho0 line shape:  GounarisSakurai x (m T)^3/2 exp(-m/T), T = T_rho0_ll (NA60)
 //
+// eta' -> rho0 gamma: vacuum line shape of rho -> pi+pi-, the eta' decays outside of the medium
+//                   dGamma/dm = k^3 q^3 / ((m0^2-m^2)^2 + m0^2 Gamma(m)^2), 2 m_pi < m < m_eta'
+//                   k = (m_eta'^2-m^2)/(2 m_eta') photon and q = sqrt(m^2/4-m_pi^2) pion momentum
+//                   no Boltzmann factor, rho-omega interference and box anomaly are not included
+//                   e+e- pairs from this decay are part of eta' -> gamma e+e- (f_etapDalitz, formfactor
+//                   with the rho pole). Do not add rho0 -> ee for the rho0 from this decay
+//
 // all distributions are used as shapes only, normalization is arbitrary
 //
 // Axel Drees 8/30/2021
@@ -580,6 +596,7 @@ Description of HELIOS package from header files
 //            12/20/2026 mass dependent width now uses the hadronic decay threshold (pi for rho, K for phi)
 //            instead of the lepton mass, pipi phase space factor only for rho (was applied to omega
 //            and phi with m_pi0), pi0 formfactor slope from PDG (see PDG.h)
+// 12/30/2026 f_etapRho0g added, returned 0 before
 //
 //// InteractionWithMaterial.h //////////////////////////////////////////////////////////////////////////
 //

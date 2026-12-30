@@ -21,6 +21,7 @@
 //     "TwoBody"    two body decay, isotropic in rest frame of parent
 //                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
 //                  (finite width), for all other decays the parent mass is used
+//                  for etap->rho0g the mass of the rho0 is sampled from a TF1
 //     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
 //                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon,
 //                  theta in helicity frame (lepton vs pair direction in the parent rest frame)
@@ -60,6 +61,7 @@
 //                initialize loop index in = operator
 //  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
 //  12/20/2026    mass distribution TF1 pointer cached (GetMassFunction), shared random generator
+//  12/30/2026    etap->rho0g with rho0 line shape, was fixed rho0 mass
 //
 
 #ifndef Decay_h
