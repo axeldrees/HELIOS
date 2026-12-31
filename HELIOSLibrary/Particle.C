@@ -12,6 +12,7 @@
 //            Delta->Ng and Lambda->ppi- used wrong daughter list (massless daughters),
 //            decay length uses p instead of pt, DecayMultiBranch weight uses number of selected branches
 //            default arguments of GenerateP only in Particle.h (repeating them is an error for ACLiC)
+// 12/30/2026 omega, rho0, phi, jpsi, psip -> ee and mm: up to 2 photons from internal radiation as daughters 2 and 3
 
 #include "Particle.h"
 
@@ -607,12 +608,14 @@ void Particle::DefineDecays(){
      DecayBranch[2].SetType("TwoBody");                   // this is two body decay  
      DecayBranch[2].SetName("omega->ee");                // define name of decay
      DecayBranch[2].SetMassDistributions();              // set virtual photon mass distribution for "omega-ee"
-     DecayBranch[2].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[2].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[2].SetBR(BR_omega_ee);
      daughter[2][0] = electron;                          // set daughter 1
      daughterID[2][0] = electronID;
      daughter[2][1] = positron;                          // set daughter 2 
      daughterID[2][1] = positronID;
+     daughter[2][2] = daughter[2][3] = photon;          // photons from internal radiation
+     daughterID[2][2] = daughterID[2][3] = photonID;
      DecayBranch[2].DefineDaughters(daughter[2]);           
      NumberOfBranches++;
 
@@ -633,12 +636,14 @@ void Particle::DefineDecays(){
      DecayBranch[4].SetType("TwoBody");                  // this is a two body decay 
      DecayBranch[4].SetName("omega->mm");                // define name of decay
      DecayBranch[4].SetMassDistributions();              // set virtual photon mass distribution for "omega-ee"
-     DecayBranch[4].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[4].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[4].SetBR(BR_omega_mm);
      daughter[4][0] = mum;                               // set daughter 1
      daughterID[4][0] = mumID;
      daughter[4][1] = mup;                               // set daughter 2 
      daughterID[4][1] = mupID;
+     daughter[4][2] = daughter[4][3] = photon;          // photons from internal radiation
+     daughterID[4][2] = daughterID[4][3] = photonID;
      DecayBranch[4].DefineDaughters(daughter[4]);           
      NumberOfBranches++;
 
@@ -648,24 +653,28 @@ void Particle::DefineDecays(){
      DecayBranch[0].SetType("TwoBody");                  // rho->ee 
      DecayBranch[0].SetName("rho0->ee");                 // define name of decay
      DecayBranch[0].SetMassDistributions();              // set virtual photon mass distribution for "rho-ee"
-     DecayBranch[0].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[0].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[0].SetBR(BR_rho0_ee);
      daughter[0][0] = electron;                          // set daughter 1
      daughterID[0][0] = electronID;
      daughter[0][1] = positron;                          // set daughter 2 
      daughterID[0][1] = positronID;
+     daughter[0][2] = daughter[0][3] = photon;          // photons from internal radiation
+     daughterID[0][2] = daughterID[0][3] = photonID;
      DecayBranch[0].DefineDaughters(daughter[0]);           
      NumberOfBranches++;
 
      DecayBranch[1].SetType("TwoBody");                  // rho->mu+mu- 
      DecayBranch[1].SetName("rho0->mm");                 // define name of decay
      DecayBranch[1].SetMassDistributions();              // set virtual photon mass distribution for "rho-ee"
-     DecayBranch[1].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[1].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[1].SetBR(BR_rho0_mm);
      daughter[1][0] = mum;                               // set daughter 1
      daughterID[1][0] = mumID;
      daughter[1][1] = mup;                               // set daughter 2 
      daughterID[1][1] = mupID;
+     daughter[1][2] = daughter[1][3] = photon;          // photons from internal radiation
+     daughterID[1][2] = daughterID[1][3] = photonID;
      DecayBranch[1].DefineDaughters(daughter[1]);           
      NumberOfBranches++;
 
@@ -753,24 +762,28 @@ void Particle::DefineDecays(){
      DecayBranch[0].SetType("TwoBody");                  // this is 2 body decay 
      DecayBranch[0].SetName("phi->ee");                  // define name of decay
      DecayBranch[0].SetMassDistributions();              // set virtual photon mass distribution for "phi-ee"
-     DecayBranch[0].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[0].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[0].SetBR(BR_phi_ee);
      daughter[0][0] = electron;                          // set daughter 1
      daughterID[0][0] = electronID;
      daughter[0][1] = positron;                          // set daughter 2 
      daughterID[0][1] = positronID;
+     daughter[0][2] = daughter[0][3] = photon;          // photons from internal radiation
+     daughterID[0][2] = daughterID[0][3] = photonID;
      DecayBranch[0].DefineDaughters(daughter[0]);           
      NumberOfBranches++;
 
      DecayBranch[1].SetType("TwoBody");                  // this is a 2 body decay 
      DecayBranch[1].SetName("phi->mm");                  // define name of decay
      DecayBranch[1].SetMassDistributions();              // set virtual photon mass distribution for "phi->mm"
-     DecayBranch[1].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[1].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[1].SetBR(BR_phi_mm);
      daughter[1][0] = mup;                               // set daughter 1
      daughterID[1][0] = mupID;
      daughter[1][1] = mum;                               // set daughter 2 
      daughterID[1][1] = mumID;
+     daughter[1][2] = daughter[1][3] = photon;          // photons from internal radiation
+     daughterID[1][2] = daughterID[1][3] = photonID;
      DecayBranch[1].DefineDaughters(daughter[1]);           
      NumberOfBranches++;
 
@@ -780,23 +793,27 @@ void Particle::DefineDecays(){
 
      DecayBranch[0].SetType("TwoBody");                  // this is 2 body decay 
      DecayBranch[0].SetName("jpsi->ee");                  // define name of decay
-     DecayBranch[0].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[0].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[0].SetBR(BR_jpsi_ee);
      daughter[0][0] = electron;                          // set daughter 1
      daughterID[0][0] = electronID;
      daughter[0][1] = positron;                          // set daughter 2 
      daughterID[0][1] = positronID;
+     daughter[0][2] = daughter[0][3] = photon;          // photons from internal radiation
+     daughterID[0][2] = daughterID[0][3] = photonID;
      DecayBranch[0].DefineDaughters(daughter[0]);           
      NumberOfBranches++;
 
      DecayBranch[1].SetType("TwoBody");                  // this is a 2 body decay 
      DecayBranch[1].SetName("jpsi->mm");                  // define name of decay
-     DecayBranch[1].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[1].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[1].SetBR(BR_jpsi_mm);
      daughter[1][0] = mup;                               // set daughter 1
      daughterID[1][0] = mupID;
      daughter[1][1] = mum;                               // set daughter 2 
      daughterID[1][1] = mumID;
+     daughter[1][2] = daughter[1][3] = photon;          // photons from internal radiation
+     daughterID[1][2] = daughterID[1][3] = photonID;
      DecayBranch[1].DefineDaughters(daughter[1]);           
      NumberOfBranches++;
 
@@ -806,23 +823,27 @@ void Particle::DefineDecays(){
 
      DecayBranch[0].SetType("TwoBody");                  // this is 2 body decay 
      DecayBranch[0].SetName("psip->ee");                  // define name of decay
-     DecayBranch[0].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[0].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[0].SetBR(BR_psip_ee);
      daughter[0][0] = electron;                          // set daughter 1
      daughterID[0][0] = electronID;
      daughter[0][1] = positron;                          // set daughter 2 
      daughterID[0][1] = positronID;
+     daughter[0][2] = daughter[0][3] = photon;          // photons from internal radiation
+     daughterID[0][2] = daughterID[0][3] = photonID;
      DecayBranch[0].DefineDaughters(daughter[0]);           
      NumberOfBranches++;
 
      DecayBranch[1].SetType("TwoBody");                  // this is a 2 body decay 
      DecayBranch[1].SetName("psip->mm");                  // define name of decay
-     DecayBranch[1].SetNumberOfDecayParticles(2);        // number of daughters  
+     DecayBranch[1].SetNumberOfDecayParticles(4);        // 2 leptons and up to 2 photons from internal radiation
      DecayBranch[1].SetBR(BR_psip_mm);
      daughter[1][0] = mup;                               // set daughter 1
      daughterID[1][0] = mupID;
      daughter[1][1] = mum;                               // set daughter 2 
      daughterID[1][1] = mumID;
+     daughter[1][2] = daughter[1][3] = photon;          // photons from internal radiation
+     daughterID[1][2] = daughterID[1][3] = photonID;
      DecayBranch[1].DefineDaughters(daughter[1]);           
      NumberOfBranches++;
 

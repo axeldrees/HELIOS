@@ -22,10 +22,23 @@
 //                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
 //                  (finite width), for all other decays the parent mass is used
 //                  for etap->rho0g the mass of the rho0 is sampled from a TF1
+//                  for omega, rho0, phi, jpsi, psip -> ll the leptons radiate photons, see below
 //     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
 //                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon,
 //                  theta in helicity frame (lepton vs pair direction in the parent rest frame)
 //     "ThreeBody"  three body decay, uniform population of Dalitz plot (phase space)
+//
+// internal radiation (final state QED radiation, V -> l+l- gamma) for omega, rho0, phi, jpsi, psip -> ee and mm
+//     each lepton radiates one collinear photon with energy fraction u, 0<u<1
+//          f(u) = beta/2 u^(beta/2-1) (1+(1-u)^2)/2      normalized to 1
+//          beta = 2 alpha/pi (ln(M^2/ml^2)-1)            M mass of this decay, ml lepton mass
+//     pair mass m^2 = (1-u1)(1-u2) M^2, first order: dGamma/dz = beta/2 (1+z^2)/(1-z), z = m^2/M^2
+//     (Spiridonov, hep-ex/0510076). About 10% of omega, rho0, phi -> ee and 12% of jpsi, psip -> ee
+//     have a pair mass more than 5% below M, 2-5% for mm. Branching ratios are not changed
+//     leptons are daughters 0 and 1, photons with more than 1 MeV in the lab are daughters 2 and 3,
+//     GetNumberDecayParticles() is 2, 3 or 4 for each decay
+//     HELIOSSetInternalRadiation(false) switches the radiation off (PDG.h), default is on
+//     not included for Dalitz decays, eta->mm and g->ee
 //
 // Particle class defines each decay branch for non stable particle with Decay constructor and sets 
 // properties using:
@@ -62,6 +75,7 @@
 //  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
 //  12/20/2026    mass distribution TF1 pointer cached (GetMassFunction), shared random generator
 //  12/30/2026    etap->rho0g with rho0 line shape, was fixed rho0 mass
+//  12/30/2026    internal radiation for omega, rho0, phi, jpsi, psip -> ee and mm
 //
 
 #ifndef Decay_h
@@ -184,6 +198,9 @@ class Decay {
    bool TwoBodyDecayAnisotropic(TLorentzVector &parent, TLorentzVector &daughter1, TLorentzVector &daughter2, Double_t lambda);
    void DalitzDecay (TLorentzVector &parent, TLorentzVector &daughter1, TLorentzVector &daughter2, TLorentzVector &daughter3);
    void ThreeBodyDecay(TLorentzVector &parent, TLorentzVector &daughter1, TLorentzVector &daughter2, TLorentzVector &daughter3);
+   bool IsVectorMesonToLeptons();                         // true for omega, rho0, phi, jpsi, psip -> ee or mm
+   Double_t RadiatedFraction(Double_t beta);              // energy fraction radiated by one lepton
+   void InternalRadiation(TLorentzVector &parent, TLorentzVector &lepton1, TLorentzVector &lepton2, TLorentzVector &photon1, TLorentzVector &photon2);
 
 }; //end of class
 

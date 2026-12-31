@@ -16,6 +16,7 @@
 //            12/20/2026 pi0 formfactor slope b_pi0_Dalitz 5.5 -> 1.82 GeV^-2 (PDG slope a = 0.0332),
 //                       added charged kaon mass KMass (threshold of mass dependent phi width)
 //            12/20/2026 shared random generator HELIOSRandom() and HELIOSSetSeed(seed)
+//            12/30/2026 switch for internal radiation in vector meson -> l+l-, HELIOSSetInternalRadiation(on)
 //
 // content:
 //   constants            pi, alpha
@@ -44,6 +45,16 @@ inline TRandom3 &HELIOSRandom(){
 inline void HELIOSSetSeed(UInt_t seed){
   HELIOSRandom().SetSeed(seed);
   if (gRandom) gRandom->SetSeed(seed);
+}
+
+// internal radiation (final state QED radiation) in omega, rho0, phi, J/psi, psi(2s) -> l+l-, see Decay.h
+// default on; HELIOSSetInternalRadiation(false) gives the decays without radiation, as before 12/30/2026
+inline Bool_t &HELIOSInternalRadiationFlag(){
+  static Bool_t on = true;
+  return on;
+}
+inline void HELIOSSetInternalRadiation(Bool_t on){
+  HELIOSInternalRadiationFlag() = on;
 }
 
 

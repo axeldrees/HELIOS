@@ -15,6 +15,7 @@
 //            boosted 4 vectors, so rounding errors accumulated over millions of decays and m_e could
 //            collapse to ~0
 // 12/30/2026 etap->rho0g: rho0 mass sampled from f_etapRho0g, was fixed to rho0Mass
+// 12/30/2026 internal radiation for omega, rho0, phi, jpsi, psip -> ee and mm
 //
 //
 //
@@ -59,6 +60,16 @@ void Decay::GenerateDecay(){
     if (DecayName == "etap->rho0g") daughter1.SetPtEtaPhiM(0.,0.,0.,GetMassFunction()->GetRandom());  // rho0 line shape
     daughter2.SetPtEtaPhiM(0.,0.,0.,DaughterMass[1]);
     TwoBodyDecay(parent,daughter1,daughter2);
+    if (IsVectorMesonToLeptons()) {                      // internal radiation, V -> l+l- gamma
+      Int_t ng = 0;                                      // number of photons kept
+      if (HELIOSInternalRadiationFlag()) {
+        TLorentzVector photon1, photon2;
+        InternalRadiation(parent,daughter1,daughter2,photon1,photon2);
+        if (photon1.E() > 0.001) Daughter[2+ng++] = photon1;   // keep photons above 1 MeV in the lab
+        if (photon2.E() > 0.001) Daughter[2+ng++] = photon2;
+      }
+      NumberDecayParticles = 2+ng;                       // changes from decay to decay
+    }
     Daughter[0] = daughter1;
     Daughter[1] = daughter2;
   } else if (DecayType == "Dalitz" ){
@@ -128,6 +139,84 @@ bool Decay::TwoBodyDecay(TLorentzVector &parent, TLorentzVector &daughter1, TLor
      daughter2.Boost(boost);                     // boost with parent momentum
   }
   return true;
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+bool Decay::IsVectorMesonToLeptons(){
+//
+// true for the decay branches with internal radiation
+//
+  return DecayName == "omega->ee" or DecayName == "omega->mm" or DecayName == "rho0->ee" or DecayName == "rho0->mm"
+      or DecayName == "phi->ee"   or DecayName == "phi->mm"   or DecayName == "jpsi->ee" or DecayName == "jpsi->mm"
+      or DecayName == "psip->ee"  or DecayName == "psip->mm";
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+Double_t Decay::RadiatedFraction(Double_t beta){
+//
+// energy fraction u radiated by one lepton, f(u) = beta/2 u^(beta/2-1) (1+(1-u)^2)/2 normalized to 1
+//
+// u = r^(2/beta) has the density beta/2 u^(beta/2-1), accepted with probability (1+(1-u)^2)/2
+// most values are tiny, equivalent to no radiation
+//
+  TRandom3 &randy = HELIOSRandom();              // Random Generator
+  Double_t u;
+  do { u = pow(randy.Rndm(),2./beta); }
+  while (randy.Rndm() > 0.5*(1.+(1.-u)*(1.-u)));
+  return u;
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+void Decay::InternalRadiation(TLorentzVector &parent, TLorentzVector &lepton1, TLorentzVector &lepton2,
+                              TLorentzVector &photon1, TLorentzVector &photon2){
+//
+// final state QED radiation of the two leptons from a vector meson decay
+//
+// input:  parent      4 vector, mass is the one sampled for this decay
+//         lepton1&2   4 vectors after TwoBodyDecay, replaced by the 4 vectors after radiation
+// output: photon1&2   4 vectors of the photons radiated by lepton 1 and 2
+//
+//   1. boost leptons into the rest frame of the parent
+//   2. split each momentum p into a photon u p and a lepton (1-u) p, total momentum remains 0
+//   3. scale all momenta with a common factor so that the energies add up to the parent mass
+//      (factor differs from 1 by about ml^2/E^2, needed for muons)
+//   4. boost back into the lab frame
+//
+// Axel Drees 12/30/2026
+//
+  Double_t mass = parent.M();                    // mass of parent particle
+  Double_t ml   = DaughterMass[0];               // lepton mass
+  Double_t beta = 2.*alpha/pi*(log(mass*mass/(ml*ml))-1.);  // radiator strength of the lepton pair
+  TVector3 boost = parent.BoostVector();         // boost vector of parent particle
+
+  lepton1.Boost(-boost);
+  lepton2.Boost(-boost);
+  Double_t u1 = RadiatedFraction(beta);
+  Double_t u2 = RadiatedFraction(beta);
+  TVector3 p[4] = {(1.-u1)*lepton1.Vect(), (1.-u2)*lepton2.Vect(), u1*lepton1.Vect(), u2*lepton2.Vect()};
+  Double_t m[4] = {DaughterMass[0], DaughterMass[1], 0., 0.};
+
+  Double_t scale = 1.;                           // common scale factor, found with Newton steps
+  for (Int_t it=0; it<20; it++) {
+    Double_t f  = -mass;                         // energy sum minus parent mass
+    Double_t df = 0.;                            // derivative with respect to scale
+    for (Int_t k=0; k<4; k++) {
+      Double_t E = sqrt(scale*scale*p[k].Mag2() + m[k]*m[k]);
+      f += E;
+      if (E > 0.) df += scale*p[k].Mag2()/E;     // E = 0 if u is so small that the momentum underflows
+    }
+    if (fabs(f) < 1e-12*mass) break;
+    scale -= f/df;
+  }
+  lepton1.SetVectM(scale*p[0],m[0]);
+  lepton2.SetVectM(scale*p[1],m[1]);
+  photon1.SetVectM(scale*p[2],0.);
+  photon2.SetVectM(scale*p[3],0.);
+
+  lepton1.Boost(boost);
+  lepton2.Boost(boost);
+  photon1.Boost(boost);
+  photon2.Boost(boost);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////

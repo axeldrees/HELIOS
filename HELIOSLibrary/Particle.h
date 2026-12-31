@@ -73,6 +73,8 @@
 // access to decay particle information:
 //
 //  Int_t GetNumberOfDaughters()    - returns number of daugthers generated for this particle
+//                                    changes from decay to decay for omega, rho0, phi, jpsi, psip -> ee and mm: 2 leptons
+//                                    and up to 2 photons from internal radiation, see Decay.h
 //  Int_t GetDaughterID(i)          - returns PDG ID of daughter i 
 //  Double_t GetDaughterWeight(i)   - returns get weight for daughter, depending on method used for decay generator  
 //  TLorentzVector GetDecayDaughter(i) - returns 4 vector of daughter
@@ -92,6 +94,7 @@
 // 2/11/2026    generate flat in y range    Axel Drees
 // 12/20/2026   code review: mu- mass and charge, Delta and Lambda daughters,
 //              decay length with p, DecayMultiBranch weight, = operator copies ct and vtx
+// 12/30/2026   internal radiation in vector meson -> ll, see Decay.h
 //
 #ifndef Particle_h
 #define Particle_h

@@ -96,6 +96,10 @@ usage: .x plotting/Plot_TestDecay.C("file.root"). The plotting macros need the M
                               <ef> and its variations are calculated in plotting/Plot_efFastSim.C
                               default nevt = 1e8
 
+- TestInternalRadiation.C     tests internal radiation in vector meson -> l+l- decays against the first order QED
+                              result, prints a table and writes the pair mass with and without radiation.
+                              No plotting macro, default nevt = 200000 per channel
+
 - WriteOscarOutput.C          write generated events in OSCAR1999A format
                               usage: .x WriteOscarOutput.C(nevt,"file.dat"), default 10 events to output.dat
 - WriteROOTOutput.C           write generated events to a ROOT file
@@ -148,6 +152,9 @@ Changes 12/29/2026
 
 Changes 12/30/2026
 - etap->rho0g uses the vacuum line shape of the rho0 with photon phase space, the rho0 mass was fixed before
+- internal radiation (final state QED radiation) added to omega, rho0, phi, J/psi and psi(2s) -> ee and mm, on by default.
+  Moves 10-12% of the ee pairs more than 5% below the meson mass. Up to 2 photons are added after the leptons, so these
+  decays have 2, 3 or 4 daughters. HELIOSSetInternalRadiation(false) gives the decays as before. Details in Decay.h
 
 The plotting macros use the MyPlot class, this class is not needed to run HELIOS fast simulations.
 It has its own repository https://github.com/axeldrees/MyPlot, which has to be next to HELIOS:
@@ -199,6 +206,7 @@ Description of HELIOS package from header files
 //            12/20/2026 pi0 formfactor slope b_pi0_Dalitz 5.5 -> 1.82 GeV^-2 (PDG slope a = 0.0332),
 //                       added charged kaon mass KMass (threshold of mass dependent phi width)
 //            12/20/2026 shared random generator HELIOSRandom() and HELIOSSetSeed(seed)
+//            12/30/2026 switch for internal radiation in vector meson -> l+l-, HELIOSSetInternalRadiation(on)
 //
 // content:
 //   constants            pi, alpha
@@ -444,6 +452,8 @@ Description of HELIOS package from header files
 // access to decay particle information:
 //
 //  Int_t GetNumberOfDaughters()    - returns number of daugthers generated for this particle
+//                                    changes from decay to decay for omega, rho0, phi, jpsi, psip -> ee and mm: 2 leptons
+//                                    and up to 2 photons from internal radiation, see Decay.h
 //  Int_t GetDaughterID(i)          - returns PDG ID of daughter i 
 //  Double_t GetDaughterWeight(i)   - returns get weight for daughter, depending on method used for decay generator  
 //  TLorentzVector GetDecayDaughter(i) - returns 4 vector of daughter
@@ -463,6 +473,7 @@ Description of HELIOS package from header files
 // 2/11/2026    generate flat in y range    Axel Drees
 // 12/20/2026   code review: mu- mass and charge, Delta and Lambda daughters,
 //              decay length with p, DecayMultiBranch weight, = operator copies ct and vtx
+// 12/30/2026   internal radiation in vector meson -> ll, see Decay.h
 //
 ////// Decay.h //////////////////////////////////////////////////////////////////////////////////////////////////
 //
@@ -488,10 +499,23 @@ Description of HELIOS package from header files
 //                  for omega, rho0, phi -> ll and g->ee the pair mass is sampled from a TF1
 //                  (finite width), for all other decays the parent mass is used
 //                  for etap->rho0g the mass of the rho0 is sampled from a TF1
+//                  for omega, rho0, phi, jpsi, psip -> ll the leptons radiate photons, see below
 //     "Dalitz"     Dalitz decay p -> o l+l-, pair mass sampled from TF1 (Kroll-Wada x formfactor),
 //                  l+l- decay with 1+lambda cos^2(theta) angular distribution if o is a photon,
 //                  theta in helicity frame (lepton vs pair direction in the parent rest frame)
 //     "ThreeBody"  three body decay, uniform population of Dalitz plot (phase space)
+//
+// internal radiation (final state QED radiation, V -> l+l- gamma) for omega, rho0, phi, jpsi, psip -> ee and mm
+//     each lepton radiates one collinear photon with energy fraction u, 0<u<1
+//          f(u) = beta/2 u^(beta/2-1) (1+(1-u)^2)/2      normalized to 1
+//          beta = 2 alpha/pi (ln(M^2/ml^2)-1)            M mass of this decay, ml lepton mass
+//     pair mass m^2 = (1-u1)(1-u2) M^2, first order: dGamma/dz = beta/2 (1+z^2)/(1-z), z = m^2/M^2
+//     (Spiridonov, hep-ex/0510076). About 10% of omega, rho0, phi -> ee and 12% of jpsi, psip -> ee
+//     have a pair mass more than 5% below M, 2-5% for mm. Branching ratios are not changed
+//     leptons are daughters 0 and 1, photons with more than 1 MeV in the lab are daughters 2 and 3,
+//     GetNumberDecayParticles() is 2, 3 or 4 for each decay
+//     HELIOSSetInternalRadiation(false) switches the radiation off (PDG.h), default is on
+//     not included for Dalitz decays, eta->mm and g->ee
 //
 // Particle class defines each decay branch for non stable particle with Decay constructor and sets 
 // properties using:
@@ -528,6 +552,7 @@ Description of HELIOS package from header files
 //  12/20/2026    Dalitz decay angular distribution now in helicity frame (was pair direction in lab)
 //  12/20/2026    mass distribution TF1 pointer cached (GetMassFunction), shared random generator
 //  12/30/2026    etap->rho0g with rho0 line shape, was fixed rho0 mass
+//  12/30/2026    internal radiation for omega, rho0, phi, jpsi, psip -> ee and mm
 //
 ////// DecayAuxilliaryFunctions.h ///////////////////////////////////////////////////////////////////////////////////////
 //
